@@ -2,22 +2,28 @@
 # The engine
 
 SparkQwen runs [Atlas](https://github.com/Atlas-Inf/atlas), built from
-[Enntity/atlas](https://github.com/Enntity/atlas) `spark` at the commit pinned in
-[`install/atlas-source.json`](../install/atlas-source.json), for the kernel
-target `qwen3.8-flash-next` (model type `qwen4_exp`).
+[Enntity/atlas](https://github.com/Enntity/atlas) `opt/sparkqwen-20261201` at
+the commit pinned in [`install/atlas-source.json`](../install/atlas-source.json),
+for the kernel target `qwen3.8-flash-next` (model type `qwen4_exp`).
 [`install/build.sh`](../install/build.sh) refuses any other tree.
 
-`spark` is Atlas-Inf `main` plus Enntity's open Atlas-Inf pull requests,
-merged in. 0.7.0 pins `8a193a86` (tree `6b6125af`): `5f79b46b`, the
-commit SparkGLM pins, plus Enntity/atlas#23. That change sends a snapshot's
-PLE history and QSA keys to the disk tier with its recurrent state, so the
-prefix cache on disk can restore Qwen3.8-Flash-Next; it is not yet an
-Atlas-Inf pull request. `5f79b46b` (tree `38c21dec`) is Atlas-Inf `main`
-`2f9c37083`, which carries #321 (SparkGLM on four Sparks), #322 (GLM native
-calls to undeclared tools) and #323 (write paths with spaces), plus `spark`'s
-own `.spark/` scripts. 0.7.0 is not yet qualified on hardware as a release;
-the one disk-tier check ran on the same engine tree (README, "Prefix cache
-on disk"). Since 0.5.0, `main` also ships
+Both `qwen3.8-flash-next` and `qwen3.8-27b` now share the unified engine pin
+`1b2f4cb3` (tree `80282007`) on `Enntity/atlas` `opt/sparkqwen-20261201`, based
+on `spark` `4d9cccfbb` (Atlas-Inf `main` `cb4dcf9a7` plus SparkGLM 0.3.7 Phases
+1–4). On top of `spark`, the unified branch carries fused ViT and prefill norm
+launches (#43/#44), defer-only SSM verify pools and dead `mtp_prefill_hidden`
+removal (~5.5 GB/rank saved on `qwen4_exp`), QKV MXFP8 activation quantization
+reuse, C1 MTP `fc_hidden` batched projection, UMA K2/3/4 verify argmax,
+2-broadcast packed `EP_CMD_VERIFY_BATCH`, skinny-MMA fallback for DFlash NVFP4
+twins and joint conv, 128-row unchunked NVFP4 LM-head waves,
+`ATLAS_ATTN_ROWS128` wired into single-stream paged prefill, the `qwen3_5`
+prefix-cache `exact_replay_cap` fix, 2.2 GB dead prefill arena reclamation, 2D
+DFlash capture, QKV W4A8 activation reuse, batched DFlash verify CUDA graphs and
+parallel exact verify picks, and `ATLAS_DECODE_SHARE_MAX_CHUNK`. Earlier,
+0.7.0 pinned `8a193a86` (tree `6b6125af`, `5f79b46b` plus Enntity/atlas#23) for
+Flash-Next and `q27/conc` (`a9db5243a`) for 27B; `5f79b46b` (tree `38c21dec`)
+was Atlas-Inf `main` `2f9c37083`, carrying #321, #322 and #323 plus `spark`'s
+own `.spark/` scripts. Since 0.5.0, `main` also ships
 `verbatim_prompt = false` for this target (#319) and bans the `<tool_call>`
 opener when a request declares no tools (#320). 0.5.1 qualified on a DGX
 Spark pair on 2026-11-03 against 0.5.0 (greedy output and prompt logprobs
@@ -42,25 +48,20 @@ kernel target.
 ## Qwen3.8-27B on one Spark
 
 `--model qwen3.8-27b` builds the `qwen3.8-27b` kernel target (model type `qwen3_5`)
-from Enntity/atlas `q27/conc` at the commit pinned in
+from the same unified Enntity/atlas `opt/sparkqwen-20261201` commit pinned in
 [`install/atlas-source-27b.json`](../install/atlas-source-27b.json):
-`6a7091b3b` (tree `41d299bd`). That branch is the single-Spark serving series
-proposed upstream as Atlas-Inf/atlas#333 (exact MTP and DFlash2 verify, fused
-GDN decode and verify, row-invariant tensor-core GEMMs, the DSpine drafter,
-the concurrency series) plus work that is not upstream yet: three prefix-cache
-fixes for long conversations (Enntity/atlas#18, #19), the shared-scan
-decode attention (#20, #21), which the 27B profiles switch on, and a scheduler
-fix that keeps a DFlash serve out of the mixed prefill-and-decode forward
-(#22, new in 0.6.1), and `--stream-loop-guards` (#24, new in 0.7.0), which
-the 27B profiles use with `--content-loop-watchdog=false`. The shared scan
-and the scheduler fix are proposed upstream as Atlas-Inf/atlas#335 and #337;
-#24 is not proposed yet. The variant is a candidate: its image passes the
-engine's workspace tests and Clippy, two focused before-and-after checks are
-recorded ([shared scan](../results/2026-11-10-27b-shared-scan/RESULT.md),
+`1b2f4cb3` (tree `80282007`). Earlier candidates pinned the standalone
+`q27/conc` branch (up through `a9db5243a`), whose single-Spark serving work
+(Atlas-Inf/atlas#333, #335, #337, prefix-cache fixes Enntity/atlas#18/#19,
+shared-scan decode attention #20/#21, mixed-forward DFlash fix #22,
+`--stream-loop-guards` #24, and fast cold start #34) is now consolidated in
+`spark` / `opt/sparkqwen-20261201`. The variant is a candidate: its image passes
+the engine's workspace tests and Clippy, earlier focused before-and-after checks
+are recorded ([shared scan](../results/2026-11-10-27b-shared-scan/RESULT.md),
 [a request joining two decoders](../results/2026-11-10-27b-mixed-forward/RESULT.md)),
-and 0.7.0 has its first RigMark and exactness run
-([results](../results/2026-11-10-release-0.7.0/RESULT.md)), but it has no
-long-context or capacity qualification.
+and 0.7.0 recorded its first RigMark and exactness run
+([results](../results/2026-11-10-release-0.7.0/RESULT.md)), with the unified
+engine awaiting hardware qualification.
 
 The [tool-call guard](TOOL-GUARD.md) runs by default after parsing, before
 returning calls to clients. It is shared serving code; model decoding and GPU

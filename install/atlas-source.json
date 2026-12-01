@@ -1,10 +1,10 @@
 {
   "schema": "sparkqwen.atlas-engine-source/v3",
-  "note": "Enntity/atlas spark: Atlas-Inf main 2f9c37083 (which carries #321, #322 and #323) plus Enntity/atlas#23 (snapshot aux spilled to the SSM tier).",
+  "note": "Enntity/atlas opt/sparkqwen-20261201 (unified Flash-Next + 27B branch on spark 4d9cccfbb / Atlas-Inf main cb4dcf9a7 + SparkGLM 0.3.7 Phases 1-4): fused ViT/prefill norm launches (#43/#44), defer-only SSM verify pools and dead mtp_prefill_hidden removal (~5.5 GB/rank saved), QKV MXFP8 activation quant reuse, C1 MTP fc_hidden batchm, UMA K2/3/4 verify argmax, 2-broadcast packed EP_CMD_VERIFY_BATCH, plus all 27B/DFlash2 unified optimizations.",
   "repository": "https://github.com/Enntity/atlas.git",
-  "branch": "spark",
-  "commit": "8a193a8667997274096cedd62b13de0d5334c079",
-  "tree": "6b6125af5fb648f6d596b6febb551aec61ef349e",
+  "branch": "opt/sparkqwen-20261201",
+  "commit": "1b2f4cb39a6c389899ece94e79b84af70f7efe3c",
+  "tree": "802820077b32cdcfc067715524a61a03759abd0e",
   "kernel_target": "qwen3.8-flash-next",
   "model_type": "qwen4_exp",
   "license": "AGPL-3.0-only"

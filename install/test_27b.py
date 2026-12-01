@@ -152,6 +152,8 @@ class SingleSpark(unittest.TestCase):
         self.assertEqual(pin['kernel_target'], 'qwen3.8-27b')
         pair = json.loads((HERE/'atlas-source.json').read_text())
         self.assertEqual(pair['kernel_target'], 'qwen3.8-flash-next')
+        for field in ('repository', 'branch', 'commit', 'tree'):
+            self.assertEqual(pin[field], pair[field], field)
         build = (HERE/'build.sh').read_text()
         self.assertIn('pin=atlas-source-27b.json', build)
 

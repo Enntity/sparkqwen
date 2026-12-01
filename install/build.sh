@@ -55,9 +55,17 @@ jobs=${ATLAS_BUILD_JOBS:-$(awk -v cores="$(nproc 2>/dev/null || echo 4)" \
   /proc/meminfo 2>/dev/null)}
 [[ ${jobs:-} =~ ^[1-9][0-9]*$ ]] || jobs=4
 echo "build: $jobs compile jobs" >&2
-docker build --build-arg "INSTALL_TREE=$tree" --build-arg "PRODUCT_VERSION=$version" \
-  --build-arg "BUILD_JOBS=$jobs" --build-arg "ATLAS_TARGET_MODEL=$target" --build-arg "ENGINE_PIN=$pin" \
-  -f "$context/install/Dockerfile" -t "$image" "$context" >&2
+args=(--build-arg "INSTALL_TREE=$tree" --build-arg "PRODUCT_VERSION=$version"
+      --build-arg "BUILD_JOBS=$jobs" --build-arg "ATLAS_TARGET_MODEL=$target"
+      --build-arg "ENGINE_PIN=$pin" -f "$context/install/Dockerfile")
+# The release checks (the `checks` stage) run unless ATLAS_IMAGE_CHECKS=0, for
+# builds whose engine commit already passed them elsewhere.
+case ${ATLAS_IMAGE_CHECKS:-1} in
+  1) docker build "${args[@]}" --target checks "$context" >&2 ;;
+  0) ;;
+  *) echo 'ATLAS_IMAGE_CHECKS must be 0 or 1' >&2; exit 2 ;;
+esac
+docker build "${args[@]}" --target runtime -t "$image" "$context" >&2
 [[ $(docker image inspect -f '{{.Architecture}} {{index .Config.Labels "io.enntity.sparkqwen.install-tree"}}' "$image") == "arm64 $tree" ]] || {
   echo "built image $image has the wrong architecture or install-tree label" >&2; exit 1; }
 echo "$image"
