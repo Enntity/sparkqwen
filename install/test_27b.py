@@ -92,6 +92,11 @@ class SingleSpark(unittest.TestCase):
                 self.assertEqual(flag(argv, '--request-timeout'), '3600')
                 self.assertEqual(flag(argv, '--kv-cache-dtype'), 'bf16')
                 self.assertEqual(flag(argv, '--draft-model-alt'), alt)
+                if name == '27b-max':
+                    self.assertEqual(argv[:5], ['/usr/local/bin/spark', 'display-carveout',
+                                     '--lock=/run/lock/sparkglm/display-carveout.lock', '--', '/usr/local/bin/spark'])
+                else:
+                    self.assertEqual(argv[1], 'serve')
         argv, _ = launch('27b-max', SPARKQWEN_DRAFTER='dflash2')  # the environment overrides the profile
         self.assertIsNone(flag(argv, '--draft-model-alt'))
         argv, _ = launch('27b-saver', SPARKQWEN_GPU_MEMORY_UTILIZATION='0.45')  # the 27B floor is 0.40
@@ -173,17 +178,27 @@ class SingleSpark(unittest.TestCase):
     def test_profile_carries_the_measured_levers(self):
         env = profile()['environment']
         for lever in ('ATLAS_EXACT_VERIFY', 'ATLAS_DENSE_PREFILL_BF16MMA', 'ATLAS_GDN_CHUNK_TC',
-                      'ATLAS_QWEN38_PDL', 'ATLAS_QWEN38_DECODE_FUSE', 'ATLAS_QWEN38_VERIFY_FUSE',
-                      'ATLAS_QWEN38_VERIFY_DEFER',
-                      'ATLAS_SKINNY_MMA', 'ATLAS_ATTN_SHARED_SCAN'):
+                      'ATLAS_QWEN38_PDL', 'ATLAS_QWEN38_PDL_DECODE', 'ATLAS_QWEN38_DECODE_FUSE',
+                      'ATLAS_QWEN38_VERIFY_FUSE', 'ATLAS_QWEN38_VERIFY_DEFER', 'ATLAS_SKINNY_MMA',
+                      'ATLAS_ATTN_SHARED_SCAN', 'ATLAS_ATTN_ROWS128', 'ATLAS_ATTN_PREFILL_FUSED_QROPE',
+                      'ATLAS_DFLASH_NVFP4_TC', 'ATLAS_DFLASH_CTX_NVFP4', 'ATLAS_DFLASH_ASYNC_UPLOADS',
+                      'ATLAS_DFLASH_CTX_ASYNC_POS', 'ATLAS_VERIFY_PICK_PAR', 'ATLAS_STRICT_SPEC',
+                      'ATLAS_PREFILL_SRPT', 'ATLAS_GLM_PC_EVICT', 'ATLAS_GLM_PC_BRANCH',
+                      'ATLAS_PREFILL_CODISPATCH'):
             self.assertEqual(env.get(lever), '1', lever)
+        self.assertEqual(env.get('ATLAS_DFLASH_CONV_TWIN'), 'nvfp4')
         self.assertEqual(env.get('ATLAS_DECODE_TIME_SHARE'), '0.3')
+        self.assertEqual(env.get('ATLAS_DECODE_SHARE_MAX_CHUNK'), '4096')
+        self.assertEqual(env.get('ATLAS_MAX_BODY_BYTES'), '268435456')
         # The gate's serial probes cost ~10% at C1 here; off, as in Flash-Next.
         self.assertEqual(env.get('ATLAS_MTP_GATE_FORCE'), '1')
         # W4A8, not W4A4: W4A4 cost NLL in chat (see the 27B results).
         self.assertEqual(env.get('ATLAS_DENSE_PREFILL_LOWP'), '1')
         # The skinny kernels supersede the wide twins; one verify path.
         self.assertNotIn('ATLAS_WIDE_GEMV', env)
+        # MoE-calibrated adaptive suspend and confidence width pruning stay off on dense 27B.
+        self.assertNotIn('ATLAS_DFLASH_ADAPTIVE', env)
+        self.assertNotIn('ATLAS_DFLASH_CONF_WIDTH', env)
 
     def test_checkpoint_pin_is_whole(self):
         pin = json.loads((HERE/'checkpoint-27b.json').read_text())

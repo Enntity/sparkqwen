@@ -132,12 +132,14 @@ class LaunchContract(unittest.TestCase):
                  'ATLAS_QWEN4EXP_LMHEAD_SPLIT_VERIFY', 'ATLAS_QWEN4EXP_ROWS32_TILE', 'ATLAS_QWEN4EXP_W4_ROWS',
                  'ATLAS_QWEN4EXP_W4_ROWS_WIDE', 'ATLAS_QWEN4EXP_GDN_COMMIT_FUSE',
                  'ATLAS_QWEN4EXP_QSA_COMMIT_TABLE', 'ATLAS_MTP_DFLASH_CTX_SCOPED', 'ATLAS_QWEN4EXP_EOS_BAN',
-                 'ATLAS_NO_MTP_DCUT')
+                 'ATLAS_NO_MTP_DCUT', 'ATLAS_RDMA_ONESHOT_SM_STAGE', 'ATLAS_STRICT_SPEC',
+                 'ATLAS_PREFILL_SRPT', 'ATLAS_GLM_PC_EVICT')
         # Lossy or unproven options stay opt-in; diagnostics never ship in a profile.
         held_back = ('ATLAS_QWEN4EXP_FP8_GDN', 'ATLAS_QWEN4EXP_PDL', 'ATLAS_PDL', 'ATLAS_MTP_SPEC_THINK',
                      'ATLAS_QWEN4EXP_VERIFY_PROF', 'ATLAS_MTP_TIMING', 'ATLAS_DECODE_BATCH_LOG',
                      'ATLAS_QWEN4EXP_PREFILL_MOE_BF16', 'ATLAS_QWEN4EXP_PREFILL_BF16_PROJ',
                      'ATLAS_QWEN4EXP_SNAPSHOT_SLOTS', 'ATLAS_QWEN4EXP_PC_BRANCH', 'ATLAS_QWEN4EXP_DENSE_CKPT',
+                     'ATLAS_GLM_PC_BRANCH', 'ATLAS_QSA_SCORE_TC',
                      'ATLAS_MTP_STEP_TRACE', 'ATLAS_MTP_ACCEPT_DEBUG', 'ATLAS_PREFILL_HOST_TIMING',
                      'ATLAS_GLM_WARM_TRACE', 'ATLAS_QWEN4EXP_MOE_ROUTE_DUMP', 'ATLAS_QWEN4EXP_PREFILL_GDN_DV',
                      # The reference engine has no output heuristics: they stay off.
@@ -151,6 +153,15 @@ class LaunchContract(unittest.TestCase):
                     self.assertEqual(env.get(key), '1', key)
                 self.assertEqual(env.get('ATLAS_QWEN4EXP_MTP_DEPTH'), '7')
                 self.assertEqual(env.get('ATLAS_MTP_MAX_SEQS'), '8')
+                self.assertEqual(env.get('ATLAS_RDMA_ONESHOT_MAX'), '8388544')
+                self.assertEqual(env.get('ATLAS_RDMA_ONESHOT_STRIPE_MIN'), '16384')
+                self.assertEqual(env.get('ATLAS_RDMA_PAIR_SPIN_US'), '30000')
+                self.assertEqual(env.get('ATLAS_PREFIX_SUBBLOCK'), '0')
+                self.assertEqual(env.get('ATLAS_PLE_CACHE_GB'), '2')
+                self.assertEqual(env.get('ATLAS_MTP_DEEP_MIN'), '2')
+                self.assertEqual(env.get('ATLAS_MTP_DEEP_WINDOW'), '8')
+                self.assertEqual(env.get('ATLAS_QWEN4EXP_PREFILL_MULTI_MAX_TOKENS'), '16384')
+                self.assertEqual(env.get('ATLAS_QWEN4EXP_SNAPSHOT_AUX_MB'), '1024')
                 self.assertNotIn('ATLAS_QWEN4EXP_MTP_CONFIDENCE', env)
                 self.assertEqual(env.get('ATLAS_EP_PROTOCOL'), 'v2')
                 # FP4-Local's NVFP4 PLE table is read through a packed copy in

@@ -17,15 +17,16 @@ class YarnProfiles(unittest.TestCase):
                         for flag in [f'--max-seq-len={context}', f'--tool-max-tokens={context}',
                                      f'--qwen-yarn-factor={factor}', '--max-num-seqs=4',
                                      '--max-batch-size=4', '--kv-cache-dtype=bf16',
-                                     '--speculative', '--num-drafts=3', '--request-timeout=3600',
+                                     '--speculative', '--num-drafts=7', '--request-timeout=3600',
                                      '--gpu-memory-utilization=0.85']:
                             self.assertIn(flag, argv)
                         self.assertGreaterEqual(
                             int(actual['ATLAS_QWEN4EXP_SNAPSHOT_AUX_MB']) * 1024**2,
                             context * 768, 'retain at least one full-context QSA snapshot')
                         self.assertEqual(actual['ATLAS_MTP_MAX_SEQS'], '4')
-                        self.assertEqual(actual['ATLAS_QWEN4EXP_MTP_DEPTH'], '3')
+                        self.assertEqual(actual['ATLAS_QWEN4EXP_MTP_DEPTH'], '7')
                         self.assertEqual(actual['ATLAS_QWEN4EXP_QSA_TOPK_WIDE'], '1')
+                        self.assertEqual(actual['ATLAS_QSA_SCORE_TC'], '1')
                         self.assertEqual(actual['ATLAS_QWEN4EXP_MTP_BF16_ATTN'],
                                          '1' if mode == 'strict' else '0')
 
