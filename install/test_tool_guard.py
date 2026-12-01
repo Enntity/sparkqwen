@@ -26,6 +26,13 @@ class ToolGuardContract(unittest.TestCase):
         self.assertIn('--tool-guard-deny-host=blocked.example.org', args)
         self.assertIn('--tool-guard-max-bytes=65536', args)
 
+    def test_stream_mode_forwarded_on_pair_and_27b(self):
+        args, _ = serve.launch(dict(self.env, SPARKQWEN_TOOL_GUARD='stream'), load_profile('8x32k'))
+        self.assertIn('--tool-guard=stream', args)
+        args27, _ = serve.launch({'MODEL_PATH': '/m', 'DRAFT_PATH': '/d', 'SPARKQWEN_TOOL_GUARD': 'stream'},
+                                 load_profile('27b'))
+        self.assertIn('--tool-guard=stream', args27)
+
     def test_invalid_settings_fail(self):
         for key, value in [('SPARKQWEN_TOOL_GUARD','typo'), ('SPARKQWEN_TOOL_GUARD_MAX_BYTES','0'),
             ('SPARKQWEN_TOOL_GUARD_MAX_BYTES','67108865'),

@@ -127,6 +127,19 @@ class SingleSpark(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.launch(SPARKQWEN_GPU_MEMORY_UTILIZATION='0.99')
 
+    def test_27b_disk_prefix_cache_and_display_carveout(self):
+        argv, env = self.launch(SPARKQWEN_PREFIX_CACHE_GB='48', SPARKQWEN_DISPLAY_CARVEOUT='1')
+        self.assertEqual(argv[:5], ['/usr/local/bin/spark', 'display-carveout',
+                         '--lock=/run/lock/sparkglm/display-carveout.lock', '--', '/usr/local/bin/spark'])
+        self.assertEqual(env['ATLAS_KV_NVME_DIR'], '/prefix-cache/single/kv')
+        self.assertEqual(env['ATLAS_SSM_TIER_SWAP_DIR'], '/prefix-cache/single/ssm')
+        self.assertEqual((env['ATLAS_KV_NVME_GB'], env['ATLAS_SSM_TIER_DISK_GB']), ('24', '24'))
+        argv_off, env_off = self.launch(SPARKQWEN_DISPLAY_CARVEOUT='0')
+        self.assertEqual(argv_off[1], 'serve')
+        self.assertNotIn('ATLAS_KV_NVME_DIR', env_off)
+        with self.assertRaises(ValueError):
+            self.launch(SPARKQWEN_DISPLAY_CARVEOUT='maybe')
+
     def test_a_27b_profile_cannot_become_a_multi_rank_launch(self):
         for extra in (['--world-size=2'], ['--tp-size=2'], ['--kernel-target=qwen3.8-flash-next']):
             bad = profile()

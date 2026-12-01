@@ -5,6 +5,7 @@
 #
 #   ./start.sh              prepare whatever is missing, then serve
 #   ./start.sh fabric       inspect the selected ports without changing anything
+#   ./start.sh clock-cap    cap the GPU clock on both Sparks (sudo; once per Spark)
 #   ./start.sh --version    checkout product version and pinned engine
 #   ./start.sh stop         stop both ranks
 #   ./start.sh status       container state and health
@@ -71,31 +72,29 @@ running_identity() {
 
 
 # Inventory is read on each host. No device-name or physical-port convention.
-fabric_ports() {
-  local dev net cidr
-  for dev in /sys/class/infiniband/*; do
-    [[ -f $dev/ports/1/state ]] || continue
-    grep -qs ACTIVE "$dev/ports/1/state" || continue
-    for net in "$dev"/device/net/*; do
-      [[ -e $net ]] || continue
-      while read -r cidr; do
-        [[ -n $cidr ]] && printf '%s %s %s\n' "${dev##*/}" "${net##*/}" "$cidr"
-      done < <(ip -4 -o addr show dev "${net##*/}" | awk '{print $4}')
-    done
-  done
-  return 0
-}
+fabric_ports() { bash install/fabric-ports.sh; }
 
 pick_fabric() {
   local here there choice
   here=$(fabric_ports)
-  there=$(on_worker bash -s <<< "$(declare -f fabric_ports); fabric_ports")
+  there=$(on_worker bash -s < install/fabric-ports.sh)
   choice=$(python3 fabric.py "$here" "$there" \
     "${LEADER_FABRIC_HCA:-${FABRIC_HCA:-}}" "${WORKER_FABRIC_HCA:-${FABRIC_HCA:-}}" \
     "${LEADER_FABRIC_INTERFACE:-${FABRIC_INTERFACE:-}}" "${WORKER_FABRIC_INTERFACE:-${FABRIC_INTERFACE:-}}" \
     "${LEADER_ADDRESS:-}") || return 2
   read -r hca0 iface0 ip0 hca1 iface1 ip1 <<< "$choice"
   say "fabric: $hca0 ($iface0, $ip0) here; $hca1 ($iface1, $ip1) on $WORKER"
+}
+
+# Sustained full GPU load can power an uncapped Spark off, with no log.
+clock_cap() {
+  local max=${GPU_CLOCK_MAX_MHZ:-2200}
+  # It reaches a root shell on the worker unquoted, so it must be a plain number.
+  [[ $max =~ ^[0-9]+$ ]] || { echo "GPU_CLOCK_MAX_MHZ must be a number of MHz" >&2; exit 2; }
+  say "GPU clock cap 300,$max MHz here (sudo)"
+  sudo bash gpu-clock-cap.sh "$max"
+  say "GPU clock cap 300,$max MHz on $WORKER (sudo)"
+  ssh -t "$WORKER" "sudo bash -c $(printf '%q' "$(cat gpu-clock-cap.sh)") gpu-clock-cap $max"
 }
 
 # The image for this checkout is pulled from ghcr.io/enntity/atlas-sparkqwen
@@ -190,6 +189,7 @@ print("smoke: 17*23 =", text)'
 }
 
 if [[ ${1:-up} == fabric ]]; then pick_fabric; exit; fi
+if [[ ${1:-up} == clock-cap ]]; then clock_cap; exit; fi
 if [[ ${1:-up} == up ]]; then
   SPARKQWEN_TOOL_GUARD="${TOOL_GUARD:-on}" SPARKQWEN_TOOL_GUARD_MAX_BYTES="${TOOL_GUARD_MAX_BYTES:-1048576}" \
   SPARKQWEN_TOOL_GUARD_ALLOW_HOSTS="${TOOL_GUARD_ALLOW_HOSTS:-}" SPARKQWEN_TOOL_GUARD_DENY_HOSTS="${TOOL_GUARD_DENY_HOSTS:-}" \
@@ -216,5 +216,5 @@ case ${1:-up} in
     echo "rank 0 $(state)"; echo "rank 1 $(worker_state) ($WORKER)"
     curl -sf "$API/health" >/dev/null && echo "health ok ($API)" || echo 'health: not serving' ;;
   logs) if [[ ${2:-} == worker ]]; then on_worker docker logs -f --tail 100 "${NAME}1"; else docker logs -f --tail 100 "${NAME}0"; fi ;;
-  *) sed -n '5,15p' "$0" >&2; exit 2 ;;
+  *) sed -n '5,16p' "$0" >&2; exit 2 ;;
 esac

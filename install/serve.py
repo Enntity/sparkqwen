@@ -174,8 +174,8 @@ def tool_guard_args(environ, profile_args):
     if any(arg.split('=', 1)[0].startswith('--tool-guard') for arg in profile_args):
         raise ValueError('Configure the tool guard with SPARKQWEN_TOOL_GUARD variables, not profile arguments')
     mode = environ.get('SPARKQWEN_TOOL_GUARD', 'on')
-    if mode not in ('on', 'off'):
-        raise ValueError('SPARKQWEN_TOOL_GUARD must be on or off')
+    if mode not in ('on', 'off', 'stream'):
+        raise ValueError('SPARKQWEN_TOOL_GUARD must be on, off or stream')
     limit = environ.get('SPARKQWEN_TOOL_GUARD_MAX_BYTES', '1048576')
     if not re.fullmatch(r'[1-9][0-9]{0,7}', limit) or int(limit) > 67108864:
         raise ValueError('SPARKQWEN_TOOL_GUARD_MAX_BYTES must be 1 to 67108864')
@@ -268,6 +268,7 @@ def launch_single(environ, profile):
         paths[key] = path
     env = _engine_env(environ, profile)
     env['SPARKQWEN_MODE'] = 'single'
+    env.update(disk_prefix_cache(environ.get('SPARKQWEN_PREFIX_CACHE_GB', ''), 'single'))
     args = _memory_share(environ, [str(a).replace('${model}', paths['MODEL_PATH']).replace('${draft}', paths['DRAFT_PATH'])
                                    .replace('${dspine}', paths.get('DSPINE_PATH', '')) for a in args], low=4)
     name = environ.get('SERVED_MODEL_NAME', 'qwen3.8-27b-atlas')
@@ -275,7 +276,15 @@ def launch_single(environ, profile):
         raise ValueError('Invalid SERVED_MODEL_NAME')
     args += ['--bind=127.0.0.1', '--port=8893', f'--model-name={name}']
     args += tool_guard_args(environ, args)
-    return ['/usr/local/bin/spark', *args], env
+    argv = ['/usr/local/bin/spark', *args]
+    carveout = environ.get('SPARKQWEN_DISPLAY_CARVEOUT',
+                           '1' if profile.get('display_carveout', False) else '0')
+    if carveout not in ('0', '1'):
+        raise ValueError('SPARKQWEN_DISPLAY_CARVEOUT must be 0 or 1')
+    if carveout == '1':
+        argv = [argv[0], 'display-carveout',
+                '--lock=/run/lock/sparkglm/display-carveout.lock', '--', *argv]
+    return argv, env
 
 
 def launch(environ, profile):

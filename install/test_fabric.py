@@ -51,6 +51,20 @@ class Fabric(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'ambiguous'):
             fabric.resolve(LEFT+'\nleft0 nic0 192.0.2.3/24', RIGHT, 'left0', 'right7')
 
+    def test_single_cable_dual_rail_auto_pairing_and_two_cable_ambiguity(self):
+        left = 'rocep1s0f0 enp1s0f0np0 198.51.100.1/24 01:00.0\nroceP2p1s0f0 enP2p1s0f0np0 192.0.2.1/24 01:00.0'
+        right = 'rocep1s0f0 enp1s0f0np0 198.51.100.2/24 01:00.0\nroceP2p1s0f0 enP2p1s0f0np0 192.0.2.2/24 01:00.0'
+        self.assertEqual(fabric.resolve(left, right),
+                         ['roceP2p1s0f0,rocep1s0f0', 'enP2p1s0f0np0', '192.0.2.1',
+                          'roceP2p1s0f0,rocep1s0f0', 'enP2p1s0f0np0', '192.0.2.2'])
+        # Two distinct physical cables (different PCI slots) remain ambiguous.
+        two_cables_l = 'rocep1s0f0 enp1s0f0np0 198.51.100.1/24 01:00.0\nrocep1s0f1 enp1s0f1np1 192.0.2.1/24 01:00.1'
+        two_cables_r = 'rocep1s0f0 enp1s0f0np0 198.51.100.2/24 01:00.0\nrocep1s0f1 enp1s0f1np1 192.0.2.2/24 01:00.1'
+        with self.assertRaisesRegex(ValueError, 'ambiguous'):
+            fabric.resolve(two_cables_l, two_cables_r)
+        # Explicit single-rail override still selects only that rail.
+        self.assertEqual(fabric.resolve(left, right, 'rocep1s0f0', 'rocep1s0f0')[0], 'rocep1s0f0')
+
     def test_top_level_failure_precedes_docker_and_model_directories(self):
         # Override only inventory acquisition; run the real start.sh control flow.
         with tempfile.TemporaryDirectory() as tmp:
@@ -64,6 +78,7 @@ class Fabric(unittest.TestCase):
             (root/'install').mkdir()
             shutil.copy(ROOT/'install'/'serve.py', root/'install'/'serve.py')
             shutil.copy(ROOT/'install'/'common.sh', root/'install'/'common.sh')
+            shutil.copy(ROOT/'install'/'fabric-ports.sh', root/'install'/'fabric-ports.sh')
             bindir = root/'bin'; bindir.mkdir()
             for name, body in [('ssh', "echo 'b eth1 198.51.100.2/24'"),
                                ('docker', f'touch {root}/DOCKER_CALLED')]:
@@ -90,6 +105,7 @@ class Fabric(unittest.TestCase):
             shutil.copy(ROOT/'fabric.py', root/'fabric.py')
             (root/'install').mkdir()
             shutil.copy(ROOT/'install'/'common.sh', root/'install'/'common.sh')
+            shutil.copy(ROOT/'install'/'fabric-ports.sh', root/'install'/'fabric-ports.sh')
             bindir = root/'bin'; bindir.mkdir()
             ssh = bindir/'ssh'
             ssh.write_text("#!/bin/sh\nprintf '%s\\n' 'right7 net7 192.0.2.2/24' 'right8 net8 198.51.100.2/24'\n")

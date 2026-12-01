@@ -6,6 +6,7 @@
 #
 #   up (default)      prepare whatever is missing, then serve and smoke-test
 #   build | download  run one preparation step
+#   clock-cap         cap the GPU clock on this Spark (sudo; once per Spark)
 #   stop | status | logs
 #
 # Settings (environment or .env): MODEL_ROOT (default ~/models/sparkqwen),
@@ -13,8 +14,9 @@
 # PROFILE (27b, the default; 27b-max; 27b-saver; or a JSON file of your own),
 # DRAFTER (the profile's: dflash2, or both for 27b-max; dspine; both: DFlash2
 # and DSpine, each request on whichever its recent rounds favour),
-# GPU_MEMORY_UTILIZATION (0.40-0.95), IMAGE, PULL=0 (always build), TOOL_GUARD*
-# as for the pair.
+# GPU_MEMORY_UTILIZATION (0.40-0.95), DISPLAY_CARVEOUT (0 or 1),
+# PREFIX_CACHE_DIR / PREFIX_CACHE_GB (16-100), IMAGE, PULL=0 (always build),
+# TOOL_GUARD* (on|off|stream) as for the pair.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # shellcheck source=install/common.sh
@@ -96,8 +98,33 @@ download() {
 
 stop() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
 
+clock_cap() {
+  local max=${GPU_CLOCK_MAX_MHZ:-2200}
+  [[ $max =~ ^[0-9]+$ ]] || { echo "GPU_CLOCK_MAX_MHZ must be a number of MHz" >&2; exit 2; }
+  say "GPU clock cap 300,$max MHz here (sudo)"
+  sudo bash gpu-clock-cap.sh "$max"
+}
+
 serve() {
-  local profile_mount=() profile=$PROFILE dspine_mount=() overlay_mount=() with=
+  local profile_mount=() profile=$PROFILE dspine_mount=() overlay_mount=() pc_args=() with=
+  local lock_dir=/run/lock/sparkglm pc_dir=${PREFIX_CACHE_DIR:-} pc_gb=${PREFIX_CACHE_GB:-} free_kb
+  [[ -z ${DISPLAY_CARVEOUT:-} || $DISPLAY_CARVEOUT == 0 || $DISPLAY_CARVEOUT == 1 ]] ||
+    { echo 'DISPLAY_CARVEOUT must be 0 or 1' >&2; exit 2; }
+  if [[ -n $pc_dir || -n $pc_gb ]]; then
+    pc_gb=${pc_gb:-48}
+    [[ $pc_dir == /* && $pc_dir != *,* ]] || { echo "PREFIX_CACHE_DIR must be an absolute path without commas" >&2; exit 2; }
+    [[ $pc_gb =~ ^[1-9][0-9]{1,2}$ ]] && (( pc_gb >= 16 && pc_gb <= 100 )) ||
+      { echo "PREFIX_CACHE_GB must be a whole number from 16 to 100" >&2; exit 2; }
+    mkdir -p "$pc_dir/single/kv" "$pc_dir/single/ssm"
+    pc_dir=$(realpath "$pc_dir")
+    case $(stat -f -c %T "$pc_dir" 2>/dev/null) in
+      tmpfs | ramfs | overlayfs) echo "PREFIX_CACHE_DIR $pc_dir is not on a disk" >&2; exit 2 ;;
+    esac
+    free_kb=$(df -Pk "$pc_dir" | awk 'NR == 2 {print $4}')
+    (( free_kb >= pc_gb * 1048576 )) ||
+      { echo "PREFIX_CACHE_DIR $pc_dir has $((free_kb / 1048576)) GiB free; PREFIX_CACHE_GB needs $pc_gb" >&2; exit 2; }
+    pc_args=(--mount "type=bind,src=$pc_dir,dst=/prefix-cache" -e SPARKQWEN_PREFIX_CACHE_GB="$pc_gb")
+  fi
   [[ $DRAFTER == dflash2 ]] || dspine_mount=(--mount "type=bind,src=$dspine,dst=$dspine,readonly")
   if [[ -n $overlay ]]; then
     overlay_mount=(--mount "type=bind,src=$overlay,dst=$overlay,readonly")
@@ -114,14 +141,17 @@ serve() {
   # instead of killing a process: the container is capped at 114 GiB.
   docker run -d --name "$NAME" --restart no --network host --ipc host \
     --shm-size 16g --memory 114g --gpus all --security-opt no-new-privileges=true --stop-timeout 60 \
+    --volume "$lock_dir:$lock_dir" \
     --mount "type=bind,src=$checkpoint,dst=$checkpoint,readonly" \
     ${overlay_mount[@]+"${overlay_mount[@]}"} --mount "type=bind,src=$draft,dst=$draft,readonly" \
     --mount "type=bind,src=$HOME/.cache/atlas-cuda,dst=/atlas-cuda-cache" ${profile_mount[@]+"${profile_mount[@]}"} \
-    ${dspine_mount[@]+"${dspine_mount[@]}"} -e SPARKQWEN_DRAFTER="$DRAFTER" -e DSPINE_PATH="$dspine" \
+    ${dspine_mount[@]+"${dspine_mount[@]}"} ${pc_args[@]+"${pc_args[@]}"} \
+    -e SPARKQWEN_DRAFTER="$DRAFTER" -e DSPINE_PATH="$dspine" \
     -e MODEL_PATH="$model" -e DRAFT_PATH="$draft" -e SPARKQWEN_PROFILE="$profile" -e SERVED_MODEL_NAME="$SERVED" \
     -e SPARKQWEN_TOOL_GUARD="${TOOL_GUARD:-on}" -e SPARKQWEN_TOOL_GUARD_MAX_BYTES="${TOOL_GUARD_MAX_BYTES:-1048576}" \
     -e SPARKQWEN_TOOL_GUARD_ALLOW_HOSTS="${TOOL_GUARD_ALLOW_HOSTS:-}" -e SPARKQWEN_TOOL_GUARD_DENY_HOSTS="${TOOL_GUARD_DENY_HOSTS:-}" \
     ${GPU_MEMORY_UTILIZATION:+-e SPARKQWEN_GPU_MEMORY_UTILIZATION="$GPU_MEMORY_UTILIZATION"} \
+    ${DISPLAY_CARVEOUT:+-e SPARKQWEN_DISPLAY_CARVEOUT="$DISPLAY_CARVEOUT"} \
     -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 \
     -e CUDA_CACHE_PATH=/atlas-cuda-cache -e CUDA_CACHE_MAXSIZE=4294967296 \
     "$IMAGE" >/dev/null
@@ -154,6 +184,7 @@ print("smoke: 17*23 =", text)'
 case ${1:-up} in
   up) build; download; serve ;;
   build | download | stop | serve) "$1" ;;
+  clock-cap) clock_cap ;;
   status)
     echo "image  $IMAGE"
     echo "checkpoint $CHECKPOINT_REPO @ $CHECKPOINT_REVISION as $SERVED"
@@ -161,5 +192,5 @@ case ${1:-up} in
     echo "server $(docker inspect -f '{{.State.Status}}' "$NAME" 2>/dev/null || echo absent)"
     curl -sf "$API/health" >/dev/null && echo "health ok ($API)" || echo 'health: not serving' ;;
   logs) docker logs -f --tail 100 "$NAME" ;;
-  *) sed -n '2,17p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,19p' "$0" >&2; exit 2 ;;
 esac

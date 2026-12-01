@@ -12,7 +12,7 @@ usage: start-node.sh --rank 0|1 --leader-address IP --model-root DIR --image TAG
                      [--fabric-interface IFACE] [--fabric-hca DEVICE[,DEVICE...]]
                      [--socket-interface IFACE] [--gid-index N]
                      [--mode strict|spark] [--profile 8x32k|4x262k|8x262k|4x512k|4x1m|max-16x262k|saver-8x262k|hour-video|FILE] [--gpu-memory-utilization 0.70-0.95]
-                     [--tool-guard on|off] [--tool-guard-allow-hosts HOST,...]
+                     [--tool-guard on|off|stream] [--tool-guard-allow-hosts HOST,...]
                      [--tool-guard-deny-hosts HOST,...] [--tool-guard-max-bytes BYTES]
                      [--checkpoint NAME] [--cuda-cache DIR] [--ple-cache DIR] [--name NAME]
                      [--prefix-cache-dir DIR [--prefix-cache-gb 16-100]]
@@ -84,7 +84,7 @@ done
 [[ $mode == strict || $mode == spark ]] || { echo '--mode must be strict or spark' >&2; exit 2; }
 [[ -z $util || $util =~ ^0\.(7[0-9]|8[0-9]|9[0-5])$ ]] ||
   { echo '--gpu-memory-utilization must be 0.70 to 0.95' >&2; exit 2; }
-[[ $guard == on || $guard == off ]] || { echo '--tool-guard must be on or off' >&2; exit 2; }
+[[ $guard == on || $guard == off || $guard == stream ]] || { echo '--tool-guard must be on, off or stream' >&2; exit 2; }
 [[ $guard_max =~ ^[1-9][0-9]{0,7}$ && $guard_max -le 67108864 ]] || { echo 'invalid --tool-guard-max-bytes' >&2; exit 2; }
 if [[ -n $pc_dir || -n $pc_gb ]]; then
   pc_gb=${pc_gb:-48}
