@@ -1,28 +1,31 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <p align="center">
-  <img src="docs/assets/banner.png" alt="SparkQwen: one repo, two models, switched with --model. Qwen3.8-27B on one DGX Spark (./start.sh --model qwen3.8-27b; candidate; NVFP4, DFlash2, exact verify, 262K) and Qwen3.8-Flash-Next on two DGX Sparks at TP=2 (./start.sh --model qwen3.8-flash-next; FP4-Local, native MTP, 262K). Common Atlas engine, prefix caching, tool-call exfiltration guard on by default. Flash-Next historical 0.3.1 benchmarks: 106.4 tok/s code, 4,142 tok/s cold 16K prefill." width="100%">
+  <img src="docs/assets/banner.png" alt="SparkQwen 0.8.0: one repo, two models, switched with --model. Qwen3.8-27B on one DGX Spark (./start.sh --model qwen3.8-27b; NVFP4-QAD, DFlash2, exact verify, 262K; 82.5 tok/s code, 157.9 C8, 1,808 prefill) and Qwen3.8-Flash-Next on two DGX Sparks at TP=2 (./start.sh --model qwen3.8-flash-next; FP4-Local, native MTP, 262K; 115.4 tok/s code, 284.5 C8, 4,175 prefill). Unified Atlas engine, prefix cache, tool-call guard on by default. SparkModelBench (RigMark 1.3.0), low effort." width="100%">
 </p>
 
 # SparkQwen
 
-**SparkQwen 0.7.0** · [Versioning](docs/VERSIONING.md). Run `./start.sh --version`
+**SparkQwen 0.8.0** · [Versioning](docs/VERSIONING.md). Run `./start.sh --version`
 for this checkout, or `./start.sh status` for the version and image IDs on both ranks.
 [Spark mode](docs/MODES.md) is the default; both modes use the model's native MTP head.
 
-Version 0.7.0 adds a [prefix cache on disk](#prefix-cache-on-disk) for
-Flash-Next, makes Spark mode and the `8x262k` profile the defaults, and turns
-off two engine loop guards that cut 27B answers short. Both models were
-measured on the release images:
-[results/2026-11-10-release-0.7.0](results/2026-11-10-release-0.7.0/RESULT.md).
+Version 0.8.0 unifies **Qwen3.8-Flash-Next (TP=2)** and **Qwen3.8-27B (TP=1)**
+onto one `Enntity/atlas` `spark` commit (`2e74e94e6`, tree `1ca717fe`, carrying
+SparkGLM 0.3.7 Phases 1–4 and the SparkQwen 0.8.0 engine and scheduler fixes),
+fixes zero-parameter Qwen3-Coder XML tool grammar (both models pass **4/4**
+RigMark Quality), adds CUTLASS SM120 W4A4 dense-FFN prefill, queued-first-chunk
+single-GPU prefill, and hybrid wide-batch verify on 27B, adds dual-rail
+ConnectX-7 auto-pairing (`fabric.py`), `gpu-clock-cap.sh`, `--tool-guard stream`,
+and 27B display carveout + disk prefix caching, and publishes full 5-lane
+head-to-head [SparkModelBench](https://enntity.github.io/sparkmodelbench/)
+receipts against two competing Spark stacks per model:
+[results/2026-12-01-release-0.8.0](results/2026-12-01-release-0.8.0/RESULT.md).
 
-Version 0.6 adds Qwen3.8-27B on one Spark, a candidate, behind `--model qwen3.8-27b`.
-The Flash-Next engine is 0.5.1's: the same Atlas commit, and an engine binary
-whose loaded sections are byte-identical
-([what was checked](results/2026-11-10-release-0.6.0/RESULT.md)).
-0.6.1 fixes the 27B engine for a long request that joins two or more decoding
-requests: on 0.6.0 it ran with no speculation and could differ from serial
-decode ([before and after](results/2026-11-10-27b-mixed-forward/RESULT.md),
-[release checks](results/2026-11-10-release-0.6.1/RESULT.md)).
+Earlier releases: 0.7.0 added the [prefix cache on disk](#prefix-cache-on-disk)
+for Flash-Next, made Spark mode and `8x262k` the defaults, and turned off two
+engine loop guards that cut 27B answers short
+([0.7.0 results](results/2026-11-10-release-0.7.0/RESULT.md)); 0.6.0/0.6.1
+introduced Qwen3.8-27B on one Spark behind `--model qwen3.8-27b`.
 
 ## Two models, one entry point
 
@@ -36,22 +39,23 @@ still work:
 | DGX Sparks | two (TP=2; the second is driven over ssh) | one |
 | Start | `./start.sh` (`--model qwen3.8-flash-next`, the default) | `./start.sh --model qwen3.8-27b` |
 | Checkpoint | [nvidia/Qwen3.8-Flash-Next-FP4-Local](https://huggingface.co/nvidia/Qwen3.8-Flash-Next-FP4-Local) | [nvidia/Qwen3.8-27B-NVFP4-QAD](https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4-QAD) |
-| Speculation | the model's native MTP head | DFlash2 drafter (DSpine optional), exact verify |
+| Speculation | the model's native MTP head (depth 7) | DFlash2 (`27b`) or DFlash2 + DSpine (`27b-max`) |
 | Context per request | 32K to 262K by profile; 512K and 1M opt-in | 262,144 tokens in every profile |
+| Shared BF16 KV pool | 3,550,160 tokens (`8x262k`) | 544K (`27b`) / 365K (`27b-max`, +2 GiB display carveout) |
 | Served as | `qwen3.8-flash-next-atlas` | `qwen3.8-27b-atlas` |
-| Status | released | candidate, not yet qualified |
+| Engine pin | Enntity/atlas `spark` `2e74e94e6` | Enntity/atlas `spark` `2e74e94e6` |
 
 `--model daisyrose-27b` serves RadixArk's DaisyRose-27B, a finetune of
 Qwen3.8-27B, the same way on one Spark, as `daisyrose-27b-atlas`
-([DaisyRose-27B](#one-spark-qwen38-27b-candidate)).
+([DaisyRose-27B](#one-spark-qwen38-27b)).
 
 Both serve the OpenAI API on `127.0.0.1:8893` with prefix caching and the
-tool-call guard, each on its own image and pinned Atlas commit
+tool-call guard, sharing the same pinned Atlas commit and tree
 (`install/atlas-source.json`, `install/atlas-source-27b.json`). A Spark runs
 one of them at a time: stop the one that is up (`./start.sh stop` or
 `./start.sh --model qwen3.8-27b stop`), then start the other. The sections below
 describe the Flash-Next pair until
-[One Spark: Qwen3.8-27B](#one-spark-qwen38-27b-candidate).
+[One Spark: Qwen3.8-27B](#one-spark-qwen38-27b).
 
 ## Qwen3.8-Flash-Next on two Sparks
 
@@ -89,7 +93,7 @@ The [0.3.3 canary](results/2026-10-26-tool-guard-033/RESULT.md) passed all 34
 blocking/streaming checks on the exact release image.
 
 The video and capacity measurements below belong to the release they name;
-the performance section is 0.7.0's.
+the performance section is 0.8.0's.
 
 ## Strict and Spark modes
 
@@ -98,36 +102,52 @@ native MTP. Strict uses BF16 draft projections; Spark uses reviewed NVFP4
 draft copies with target verification. Use `disable_mtp: true` for a serial
 control. [Mode details](docs/MODES.md).
 
-## 0.7.0 performance measurements
+## 0.8.0 performance measurements
 
-**101.6 tok/s code · 53.6 tok/s prose · 4,187 tok/s cold 16K prefill.**
-This is the default install (`./start.sh`, Spark mode, `8x262k`) on the
-release image. The headline is the first passing complete run of two
-scheduled runs. All medians below are tok/s; no cells are selected across runs.
+Measured on 2026-12-01 and 2026-12-02 with
+[SparkModelBench](https://enntity.github.io/sparkmodelbench/) (`918e86b`,
+RigMark 1.3.0, low reasoning effort, temperature 0, 2,200 MHz GPU clock cap)
+on idle DGX Sparks directly against two competing Spark stacks per model.
+Medians across 5 decode runs, 3 prefill pairs per depth, 3 concurrency rounds
+per width, and 3 measured staggered C4 rounds.
 
-| RigMark metric | Run 1: headline | Run 2 |
-|---|---:|---:|
-| Code decode estimate | **101.6** | 105.7 |
-| Prose decode estimate | **53.6** | 53.7 |
-| Structured decode estimate | **120.6** | 119.1 |
-| Cold 16K prefill | **4,187** | 4,186 |
-| C8 capped aggregate | **261.1** | 239.8 |
+### Qwen3.8-Flash-Next (2× DGX Spark, TP=2)
 
-Low reasoning, TP2/EP2, BF16 KV, utilization 0.88, both rails of one
-ConnectX-7 port per rank, no clock override. The same protocol as the
-[0.3.1 run](results/2026-10-24-common-engine/RESULT.md) (106.4 code, 54.8
-prose, 4,142 prefill, 245.7 at C8), which used one rail and a clock cap.
+| SparkModelBench metric | SparkQwen 0.8.0 (`8x262k`) | KindlingAI `gr8 v1.2.0` | MiaAI-Lab vLLM `v0.30.0` |
+|---|---:|---:|---:|
+| Weights / KV cache | FP4-Local · BF16 KV (3.55M) | EXLR8 3.00-bit · INT4/FP8 KV (2.10M) | NVFP4 · BF16 KV (1.43M) |
+| RigMark Quality (4 tasks, 300 s) | **4/4** (308.4 s) | **4/4** (154.2 s) | **4/4** (273.5 s) |
+| Code / prose / structured decode (tok/s) | 115.41 (4/5) / 58.56 / 129.14 | **125.21 / 81.54 / 133.84** | 67.61 / 43.31 / 74.12 |
+| Cold prefill 8K / 32K / 64K / 128K (tok/s) | **4,155 / 4,175 / 3,954 / 3,592** | 3,210 / 3,171 / 3,110 / 3,010 | 3,408 / 3,503 / 3,473 / 3,441 |
+| Immediate replay 8K / 32K / 64K / 128K (TTFT) | **0.15 / 0.18 / 0.22 / 0.30 s** | 2.55 / 10.34 / 21.07 / 43.53 s | 0.33 / 0.28 / 0.36 / 0.36 s |
+| Staggered C4 (4×16K) wall / S0 TTFT / gap | **30.42 s** / **4.55 s** / 3.96 s | 33.64 s / 10.71 s / **0.72 s** | 33.83 s / 8.47 s / 2.34 s |
+| Concurrency C1 / C2 / C4 / C8 agg (tok/s) | 78.15 / 122.00 / **196.44** / **284.50** | **106.60 / 144.06** / 184.69 / 242.19 | 56.31 / 97.20 / 161.83 / 251.31 |
 
-Both runs passed **9/9 basic output gates**. Those gates check completion and
-shape, not semantic code correctness. Decode includes reasoning; structured
-output is a predictable-output ceiling. All C8 streams hit their 256-token
-cap, so that rate does not measure completed agent tasks. Four- and
-eight-stream rounds varied between runs (212 to 267 tok/s at C8 across the
-day's arms) and rank 0 paged out in several; these are speed measurements,
-not zero-paging capacity tests. The 0.6.1 image measured level with 0.7.0 on
-the same pair the same day, and Strict mode gave the same text 10 to 16%
-slower.
-[Every repetition, raw receipt and limitation](results/2026-11-10-release-0.7.0/RESULT.md).
+### Qwen3.8-27B (1× DGX Spark, TP=1)
+
+| SparkModelBench metric | SparkQwen 0.8.0 (`27b-max`) | TensorFold Native `v1.3.7` | MiaAI-Lab SGLang + DFlash2 |
+|---|---:|---:|---:|
+| Weights / KV cache | NVFP4-QAD + TandemLLM · BF16 KV (365K) | NVFP4/FP8 · FP8 KV (8×262K) | NVFP4/FP8/BF16 head · FP8 KV (1.53M) |
+| RigMark Quality (4 tasks, 300 s) | **4/4** (187.7 s) | **4/4** (159.2 s) | **4/4** (328.4 s) |
+| Code / prose / structured decode (tok/s) | 82.47 / 32.09 / 129.38 | **97.04 / 35.53 / 134.56** | 49.33 / 20.12 / 60.53 |
+| Cold prefill 8K / 32K / 64K / 128K (tok/s) | 1,808 / 1,626 / **1,432 / 1,112** | 1,362 / 1,267 / 1,114 / 891 | **2,008 / 1,714** / 1,389 / 1,006 |
+| Immediate replay 8K / 32K / 64K / 128K (TTFT) | **0.12 / 0.17 / 0.24 / 0.38 s** | 5.90 / 25.78 / 58.84 / 147.16 s | 4.11 / 5.69 / 8.02 / 12.47 s |
+| Staggered C4 (4×16K) wall / S0 TTFT / gap | 65.88 s / **10.65 s** / **2.54 s** | 72.39 s / 13.54 s / 3.31 s | **60.09 s** / 17.01 s / 21.11 s |
+| Concurrency C1 / C2 / C4 / C8 agg (tok/s) | 50.10 / 72.17 / 115.58 / 157.92 | **50.71 / 87.98 / 137.94 / 189.36** | 32.12 / 58.08 / 103.18 / 172.71 |
+
+Compared with SparkQwen 0.7.0 (`101.6` code / `53.6` prose / `261.1` C8 on
+Flash-Next; `66.4` code / `30.4` prose / `86.5` structured / `106.2` C8 on 27B),
+Flash-Next gains +9 to +14% across decode and C8 while holding **11–12 GiB**
+available RAM with zero swap on rank 0, and 27B gains **+24% code**, **+50%
+structured**, and **+49% C8 concurrency** while fixing identical-prompt replay
+(0.12–0.38 s) and passing **4/4** RigMark Quality. Both models passed **8/8**
+serial-vs-speculative `greedy_eq` checks, **21/21** `tool_probe`, **40/40**
+arithmetic, and **12/12** 24K two-hop needles. Limits noted in the report:
+one Flash-Next code run hit the 8,192-token cap (`4/5` code gates, `14/15`
+overall), and Run 3 of the 27B 65K `lp_repeat` check under W4A4 prefill differed
+from Runs 1 and 2 (`ATLAS_DENSE_FFN_CUTLASS_W4A4=0` restores 3/3 bit-identical
+prompt logprobs).
+[Every repetition, competitor card, raw receipt, and limit](results/2026-12-01-release-0.8.0/RESULT.md).
 
 ## Quality and video
 
@@ -179,15 +199,18 @@ cp .env.example .env      # set WORKER to the other Spark's ssh destination
 ./start.sh
 ```
 
-Version 0.7.0 uses `ghcr.io/enntity/atlas-sparkqwen:5b9fecbcf5d9` for
-Flash-Next and `ghcr.io/enntity/atlas-sparkqwen:5b9fecbcf5d9-27b` for the
-27B, also tagged `0.7.0` and `0.7.0-27b`. The release records the immutable registry digests and image identities. `PULL=0` builds the pinned source.
-[Release and registry identity](https://github.com/Enntity/sparkqwen/releases/tag/v0.7.0).
+Version 0.8.0 uses `ghcr.io/enntity/atlas-sparkqwen:d1b605e76f01` for
+Flash-Next and `ghcr.io/enntity/atlas-sparkqwen:d1b605e76f01-27b` for the
+27B, also tagged `0.8.0` and `0.8.0-27b`. Both images share `Enntity/atlas`
+`spark` commit `2e74e94e6` (tree `1ca717fe`). The release records the immutable
+registry digests and binary hashes; `PULL=0` builds the pinned source.
+[Release and registry identity](https://github.com/Enntity/sparkqwen/releases/tag/v0.8.0).
 
-The Flash-Next image pins Atlas commit `8a193a86`. Omitting `--mode` selects
-Spark and omitting `PROFILE` selects `8x262k` (Strict and `8x32k` until
-0.7.0); both modes keep native MTP. Max/saver examples select Spark, the mode
-used for their original capacity trials.
+Omitting `--mode` selects Spark and omitting `PROFILE` selects `8x262k`; both
+modes keep native MTP. Run `./start.sh clock-cap` once per Spark pair (or
+`./start.sh --model qwen3.8-27b clock-cap` on a single Spark) to install the
+persistent 300–2,200 MHz GPU clock cap. Max/saver examples select Spark, the
+mode used for their original capacity trials.
 
 ### Choosing a checkpoint
 
@@ -243,7 +266,7 @@ already done, so rerunning it just restarts the engine.
 3. **Serve.** Starts rank 1 over ssh, then rank 0, waits for health, then
    answers one smoke-test question.
 
-Other commands: `./start.sh stop | status | logs [worker] | build | download`.
+Other commands: `./start.sh fabric | clock-cap | stop | status | logs [worker] | build | download`.
 
 ## Use it
 
@@ -354,7 +377,9 @@ What it costs, per Spark:
   deletes its files as soon as it has them open, and clears leftovers from a
   crash when it starts.
 
-`--model qwen3.8-27b` does not use it.
+`--model qwen3.8-27b` supports `PREFIX_CACHE_DIR` / `PREFIX_CACHE_GB` the same
+way (writing to `single/kv/` and `single/ssm/` on that Spark's disk) and
+supports `DISPLAY_CARVEOUT=1` (on by default in `27b-max`).
 
 The versioned comparison uses explicit greedy settings for measurement. For real work leave sampling
 unset (the defaults above) or use the model card's values; greedy decoding can
@@ -375,7 +400,7 @@ obsolete: tensor-core QSA prefill became the two-Spark default in RC15.
 The benchmark drivers are in [`bench/`](bench/) ([bench/README.md](bench/README.md)).
 See [docs/REPRODUCE.md](docs/REPRODUCE.md) for the exact commands.
 
-## One Spark: Qwen3.8-27B (candidate)
+## One Spark: Qwen3.8-27B
 
 `./start.sh --model qwen3.8-27b` (or `SPARKQWEN_MODEL=qwen3.8-27b` in `.env`) serves
 [nvidia/Qwen3.8-27B-NVFP4-QAD](https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4-QAD),
@@ -399,9 +424,11 @@ tool-call guard. `DRAFTER=dspine` drafts with Tencent's
 [tencent/Qwen3.8-27B-DSpine-b16](https://huggingface.co/tencent/Qwen3.8-27B-DSpine-b16)
 instead (Apache-2.0, 3.8 GiB, 16-token blocks that reach further on code and
 JSON), and `DRAFTER=both` loads both drafters and lets each request use
-whichever its recent rounds favour; `dflash2` stays the default. Its verify is exact: alone or in a batch, each
-request's text is byte-identical to plain serial decoding of that request
-alone, with thinking on or off. Decode attention reads each KV head's cached
+whichever its recent rounds favour; `dflash2` stays the default. Single-sequence
+verify (1..=16 rows) is exact: text is byte-identical to plain serial decoding
+with thinking on or off, while wider concurrent verify batches (>16 rows) switch
+to fast tile GEMMs (`ATLAS_EXACT_BATCH=0`; set `1` if strict batch-invariance
+is needed). Decode attention reads each KV head's cached
 keys and values once for all the rows of a step, instead of once per query
 head and row: on three real agentic turns at about 210K tokens, greedy, decode
 went from 18.5, 15.4 and 9.5 tok/s to 38.2, 32.9 and 19.8 tok/s with the step
@@ -419,18 +446,20 @@ the pair. Three profiles (`PROFILE=`, in `install/profiles/`), every one with
 | `27b-max` | DFlash2 + DSpine | 0.84 | 32 |
 | `27b-saver` | DFlash2 | 0.59 | 8 |
 
-On the 0.7.0 image the default profile's first passing RigMark run read
-**65.6 tok/s code, 29.3 prose, 85.2 structured, 1,573 tok/s cold 16K
-prefill and 108.3 tok/s at eight streams**, with speculative text identical
-to serial on every checked cell. `27b-max` read 75 to 79 on code and 120 on
-structured output, level elsewhere. The profiles turn off the engine's
-content-loop watchdog and stream loop guards, which had ended a JSON array
-after 48 tokens and Go tests at about 1,700; a greedy answer that does not
-stop now runs to the request's `max_tokens`. An identical prompt sent twice
-is not served from the prefix cache yet (a follow-up turn is).
-[All of it](results/2026-11-10-release-0.7.0/RESULT.md#qwen38-27b-on-one-spark).
-
-They are candidates: not yet qualified.
+On the shipped 0.8.0 image (`2200 MHz` clock cap), `PROFILE=27b-max` passed
+**4/4** RigMark Quality tasks (187.7 s total) and **15/15** RigMark decode
+gates at **82.47 tok/s code, 32.09 prose, 129.38 structured, 1,808 tok/s cold
+8K prefill (1,112 tok/s at 128K), 0.12–0.38 s immediate prefix replay, and
+157.92 tok/s at eight concurrent streams**, with staggered 4×16K prefill
+completing in **65.88 s** (10.65 s Stream-0 TTFT, 2.54 s max visible gap) and a
+**365,376-token** shared BF16 KV pool alongside its 2,042 MiB display carveout.
+The single-drafter default `27b` profile carries the same CUTLASS W4A4
+dense-FFN prefill, queued-first-chunk scheduler, zero-parameter XML tool
+grammar, and wide-batch verify levers, with `--dflash-window-size=2048` and a
+**544,064-token** BF16 KV pool. Speculative text matched serial decode on 8/8
+prompts, `tool_probe` passed 21/21, and `quality_probe` passed 40/40 arithmetic
+and 12/12 24K two-hop needles.
+[All of it](results/2026-12-01-release-0.8.0/RESULT.md#qwen38-27b-tp1-1-dgx-spark).
 
 `./start.sh --model daisyrose-27b` (or `SPARKQWEN_MODEL=daisyrose-27b`) serves
 [RadixArk/DaisyRose-27B-NVFP4](https://huggingface.co/RadixArk/DaisyRose-27B-NVFP4)
@@ -458,9 +487,11 @@ checkpoints answered 52 of 52 quality-probe items
 
 ## The engine
 
-SparkQwen builds from `main` of
-[`Atlas-Inf/atlas`](https://github.com/Atlas-Inf/atlas), pinned by commit and tree in
-[`install/atlas-source.json`](install/atlas-source.json). It brings SparkGLM's
+SparkQwen builds from `spark` of
+[`Enntity/atlas`](https://github.com/Enntity/atlas) (based on
+[`Atlas-Inf/atlas`](https://github.com/Atlas-Inf/atlas) `main`), pinned by
+commit and tree in [`install/atlas-source.json`](install/atlas-source.json) and
+[`install/atlas-source-27b.json`](install/atlas-source-27b.json). It brings SparkGLM's
 serving, grammar, scheduler and communication fixes together with Qwen's native
 checkpoint loader,
 row-invariant prefill, shared experts, F32 norms and MTP implementation.

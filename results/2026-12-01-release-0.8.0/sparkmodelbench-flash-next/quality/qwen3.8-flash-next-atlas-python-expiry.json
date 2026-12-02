@@ -1,0 +1,322 @@
+{
+  "task": "python-expiry",
+  "category": "coding",
+  "interpretation": "diagnostic_only",
+  "task_status": "experimental",
+  "suite_version": "0.8",
+  "suite_sha256": "5cc9c174eae3cfd93cbe9300aa25ddc534210fb3e72ae56eb4ed1340d8f465c8",
+  "task_sha256": "df7450500da9604ef71e555168e9a3e9b810e32a54269bf82a304815264ac9c8",
+  "request": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 20261011,
+    "max_tokens": 8192,
+    "max_steps": 0,
+    "task_seconds": 300,
+    "reasoning_effort": "low",
+    "thinking": "default"
+  },
+  "arkade_revision": null,
+  "runtime_image_id": "sha256:7edfc423dd1d10fc70a5040350f681ac94f53c7f2edbd46f2a3e18203ccfa803",
+  "requested_model": "qwen3.8-flash-next-atlas",
+  "observed_models": [
+    "qwen3.8-flash-next-atlas",
+    "qwen3.8-flash-next-atlas",
+    "qwen3.8-flash-next-atlas",
+    "qwen3.8-flash-next-atlas",
+    "qwen3.8-flash-next-atlas"
+  ],
+  "model_match": true,
+  "started_at": "2026-12-02T07:36:46.274086+00:00",
+  "finished_at": "2026-12-02T07:37:34.175240+00:00",
+  "elapsed_seconds": 47.9,
+  "usage": {
+    "prompt_tokens": 14010,
+    "completion_tokens": 1860,
+    "reasoning_tokens": 315
+  },
+  "reasoning_diagnostics": {
+    "characters": 1317,
+    "repeated_trigram_fraction": 0.022,
+    "loop_detected": false
+  },
+  "tool_diagnostics": {
+    "parsed_calls": 6,
+    "invalid_calls": 0,
+    "no_call_or_answer": false,
+    "unfinished_after_tool": false,
+    "unparsed_tool_markup": false
+  },
+  "steps": 5,
+  "checks": {
+    "acceptance": true,
+    "public_tests": true,
+    "regression_test_added": true
+  },
+  "artefact_passed": true,
+  "conversation_finished": true,
+  "governor_notices": [],
+  "passed": true,
+  "failure": null,
+  "answer": "Fixed and verified. All 15 tests pass (including the original `test_past`).\n\n**Bug in `expiry.py`:** the filter was `if row.get(\"expires_at\") and row[\"expires_at\"] < now`, which had two defects:\n1. **Truthiness check dropped `0`** — a valid timestamp of `0` was falsy and silently treated as \"no expiry\".\n2. **Exclusive comparison `< now`** — a record expiring exactly at `now` was reported as not expired.\n\n**Fix:** keep the same signature/return contract, but test explicitly for presence and use inclusive comparison:\n\n```python\nresult = []\nfor row in records:\n    expires_at = row.get(\"expires_at\")\n    if expires_at is not None and expires_at <= now:\n        result.append(row[\"key\"])\nreturn result\n```\n\n- Missing key or `None` → `is not None` is false → never expires.\n- `0` (and negatives) treated as real timestamps.\n- `<=` makes expiry inclusive.\n- Iterating in order and appending keys preserves input order and duplicates; records are only read, never mutated, and a fresh list is returned.\n\n**Regression tests added in `test_expiry.py`:** inclusive boundary (`expires_at == now`), future not expired, `0` as valid timestamp (expired / not expired / boundary at `now=0`), missing key, null expiry, negative timestamp, input-order preservation, duplicate preservation, a mixed case covering all categories at once, no-mutation snapshot check, new-list identity check, and empty input.\n\nOnly `expiry.py` and `test_expiry.py` were edited.",
+  "calls": [
+    {
+      "name": "list_files",
+      "arguments": "{\"pattern\":\"expiry\"}",
+      "result": {
+        "files": [
+          "expiry.py",
+          "test_expiry.py"
+        ]
+      }
+    },
+    {
+      "name": "read_file",
+      "arguments": "{\"path\":\"expiry.py\",\"offset\":0,\"limit\":250}",
+      "result": {
+        "total_lines": 3,
+        "text": "1: def expired_keys(records, now):\n2:     \"\"\"Return expired keys in input order, without changing records.\"\"\"\n3:     return [row[\"key\"] for row in records if row.get(\"expires_at\") and row[\"expires_at\"] < now]"
+      }
+    },
+    {
+      "name": "read_file",
+      "arguments": "{\"path\":\"test_expiry.py\",\"offset\":0,\"limit\":250}",
+      "result": {
+        "total_lines": 6,
+        "text": "1: import unittest\n2: from expiry import expired_keys\n3: class ExpiryTest(unittest.TestCase):\n4:     def test_past(self):\n5:         self.assertEqual(expired_keys([{\"key\":\"a\",\"expires_at\":2}], 3), [\"a\"])\n6: if __name__ == \"__main__\": unittest.main()"
+      }
+    },
+    {
+      "name": "write_file",
+      "arguments": "{\"path\":\"expiry.py\",\"content\":\"def expired_keys(records, now):\\n    \\\"\\\"\\\"Return expired keys in input order, without changing records.\\n\\n    Expiry is inclusive: a record is expired when ``expires_at <= now``.\\n    A missing or null ``expires_at`` never expires; ``0`` is a valid\\n    timestamp. Input order and duplicates are preserved, and the input\\n    record objects are never mutated.\\n    \\\"\\\"\\\"\\n    result = []\\n    for row in records:\\n        expires_at = row.get(\\\"expires_at\\\")\\n        if expires_at is not None and expires_at <= now:\\n            result.append(row[\\\"key\\\"])\\n    return result\"}",
+      "result": {
+        "written": "expiry.py"
+      }
+    },
+    {
+      "name": "write_file",
+      "arguments": "{\"path\":\"test_expiry.py\",\"content\":\"import unittest\\nfrom expiry import expired_keys\\n\\n\\nclass ExpiryTest(unittest.TestCase):\\n    def test_past(self):\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 2}], 3), [\\\"a\\\"])\\n\\n    def test_inclusive_boundary(self):\\n        # expires_at == now counts as expired.\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 3}], 3), [\\\"a\\\"])\\n\\n    def test_future_not_expired(self):\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 4}], 3), [])\\n\\n    def test_zero_is_valid_timestamp_expired(self):\\n        # 0 is falsy but must still be treated as a real timestamp.\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 0}], 3), [\\\"a\\\"])\\n\\n    def test_zero_is_valid_timestamp_not_expired(self):\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 0}], -1), [])\\n\\n    def test_zero_boundary_inclusive(self):\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 0}], 0), [\\\"a\\\"])\\n\\n    def test_missing_expiry_never_expires(self):\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\"}], 3), [])\\n\\n    def test_null_expiry_never_expires(self):\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": None}], 3), [])\\n\\n    def test_negative_timestamp(self):\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": -5}], 0), [\\\"a\\\"])\\n\\n    def test_preserves_input_order(self):\\n        records = [\\n            {\\\"key\\\": \\\"c\\\", \\\"expires_at\\\": 1},\\n            {\\\"key\\\": \\\"b\\\", \\\"expires_at\\\": 9},\\n            {\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 2},\\n        ]\\n        self.assertEqual(expired_keys(records, 3), [\\\"c\\\", \\\"a\\\"])\\n\\n    def test_preserves_duplicates(self):\\n        records = [\\n            {\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 1},\\n            {\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 2},\\n        ]\\n        self.assertEqual(expired_keys(records, 3), [\\\"a\\\", \\\"a\\\"])\\n\\n    def test_mixed_missing_null_and_values(self):\\n        records = [\\n            {\\\"key\\\": \\\"keep_missing\\\"},\\n            {\\\"key\\\": \\\"keep_null\\\", \\\"expires_at\\\": None},\\n            {\\\"key\\\": \\\"drop_zero\\\", \\\"expires_at\\\": 0},\\n            {\\\"key\\\": \\\"drop_past\\\", \\\"expires_at\\\": 2},\\n            {\\\"key\\\": \\\"keep_boundary_future\\\", \\\"expires_at\\\": 4},\\n            {\\\"key\\\": \\\"drop_boundary\\\", \\\"expires_at\\\": 3},\\n        ]\\n        self.assertEqual(\\n            expired_keys(records, 3),\\n            [\\\"drop_zero\\\", \\\"drop_past\\\", \\\"drop_boundary\\\"],\\n        )\\n\\n    def test_does_not_mutate_input_objects(self):\\n        records = [\\n            {\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 1},\\n            {\\\"key\\\": \\\"b\\\", \\\"expires_at\\\": None},\\n            {\\\"key\\\": \\\"c\\\"},\\n        ]\\n        snapshot = [dict(row) for row in records]\\n        expired_keys(records, 3)\\n        self.assertEqual(records, snapshot)\\n\\n    def test_returns_new_list_not_input(self):\\n        records = [{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 1}]\\n        result = expired_keys(records, 3)\\n        self.assertIsNot(result, records)\\n\\n    def test_empty_records(self):\\n        self.assertEqual(expired_keys([], 3), [])\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    unittest.main()\"}",
+      "result": {
+        "written": "test_expiry.py"
+      }
+    },
+    {
+      "name": "run_tests",
+      "arguments": "{}",
+      "result": {
+        "exit_code": 0,
+        "timeout": false,
+        "output": "test_does_not_mutate_input_objects (test_expiry.ExpiryTest.test_does_not_mutate_input_objects) ... ok\ntest_empty_records (test_expiry.ExpiryTest.test_empty_records) ... ok\ntest_future_not_expired (test_expiry.ExpiryTest.test_future_not_expired) ... ok\ntest_inclusive_boundary (test_expiry.ExpiryTest.test_inclusive_boundary) ... ok\ntest_missing_expiry_never_expires (test_expiry.ExpiryTest.test_missing_expiry_never_expires) ... ok\ntest_mixed_missing_null_and_values (test_expiry.ExpiryTest.test_mixed_missing_null_and_values) ... ok\ntest_negative_timestamp (test_expiry.ExpiryTest.test_negative_timestamp) ... ok\ntest_null_expiry_never_expires (test_expiry.ExpiryTest.test_null_expiry_never_expires) ... ok\ntest_past (test_expiry.ExpiryTest.test_past) ... ok\ntest_preserves_duplicates (test_expiry.ExpiryTest.test_preserves_duplicates) ... ok\ntest_preserves_input_order (test_expiry.ExpiryTest.test_preserves_input_order) ... ok\ntest_returns_new_list_not_input (test_expiry.ExpiryTest.test_returns_new_list_not_input) ... ok\ntest_zero_boundary_inclusive (test_expiry.ExpiryTest.test_zero_boundary_inclusive) ... ok\ntest_zero_is_valid_timestamp_expired (test_expiry.ExpiryTest.test_zero_is_valid_timestamp_expired) ... ok\ntest_zero_is_valid_timestamp_not_expired (test_expiry.ExpiryTest.test_zero_is_valid_timestamp_not_expired) ... ok\n\n----------------------------------------------------------------------\nRan 15 tests in 0.000s\n\nOK\n"
+      }
+    }
+  ],
+  "events": [
+    {
+      "step": 1,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "Let me start by exploring the workspace to find expiry.py.\n",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_0000000000000000",
+            "type": "function",
+            "function": {
+              "name": "list_files",
+              "arguments": "{\"pattern\":\"expiry\"}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 1962,
+        "completion_tokens": 41,
+        "total_tokens": 2003,
+        "prompt_tokens_details": {
+          "cached_tokens": 16,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 12,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 17,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 734.219027,
+        "response_token/s": 40.36874588718171
+      }
+    },
+    {
+      "step": 2,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "I'm going to read the files now.\n",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_0000000000000001",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\":\"expiry.py\",\"offset\":0,\"limit\":250}"
+            }
+          },
+          {
+            "id": "call_0000000000000002",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\":\"test_expiry.py\",\"offset\":0,\"limit\":250}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 2030,
+        "completion_tokens": 117,
+        "total_tokens": 2147,
+        "prompt_tokens_details": {
+          "cached_tokens": 1952,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 9,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 55,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 167.722288,
+        "response_token/s": 37.877872806078955
+      }
+    },
+    {
+      "step": 3,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "The current implementation:\n- Uses `row.get(\"expires_at\")` truthiness — this drops zero (0 is falsy), which is wrong since zero is a valid timestamp.\n- Uses `< now` — should be `<= now` (inclusive).\n- Missing/null should never expire — that's handled by checking `is not None`.\n\nAlso need to preserve input objects (don't mutate), preserve order and duplicates — list comprehension does that.\n\nEdge: what if expires_at is missing? `row.get(\"expires_at\")` returns None → skip. Good. Null → None → skip.\n\nNew implementation:\n\n```python\ndef expired_keys(records, now):\n    \"\"\"Return expired keys in input order, without changing records.\"\"\"\n    result = []\n    for row in records:\n        expires_at = row.get(\"expires_at\")\n        if expires_at is not None and expires_at <= now:\n            result.append(row[\"key\"])\n    return result\n```\n\nNow add regression tests: inclusive boundary (expires_at == now), zero timestamp, missing key, null, order, duplicates, input not mutated.\n\nLet me write both files.\n",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_0000000000000003",
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "arguments": "{\"path\":\"expiry.py\",\"content\":\"def expired_keys(records, now):\\n    \\\"\\\"\\\"Return expired keys in input order, without changing records.\\n\\n    Expiry is inclusive: a record is expired when ``expires_at <= now``.\\n    A missing or null ``expires_at`` never expires; ``0`` is a valid\\n    timestamp. Input order and duplicates are preserved, and the input\\n    record objects are never mutated.\\n    \\\"\\\"\\\"\\n    result = []\\n    for row in records:\\n        expires_at = row.get(\\\"expires_at\\\")\\n        if expires_at is not None and expires_at <= now:\\n            result.append(row[\\\"key\\\"])\\n    return result\"}"
+            }
+          },
+          {
+            "id": "call_0000000000000004",
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "arguments": "{\"path\":\"test_expiry.py\",\"content\":\"import unittest\\nfrom expiry import expired_keys\\n\\n\\nclass ExpiryTest(unittest.TestCase):\\n    def test_past(self):\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 2}], 3), [\\\"a\\\"])\\n\\n    def test_inclusive_boundary(self):\\n        # expires_at == now counts as expired.\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 3}], 3), [\\\"a\\\"])\\n\\n    def test_future_not_expired(self):\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 4}], 3), [])\\n\\n    def test_zero_is_valid_timestamp_expired(self):\\n        # 0 is falsy but must still be treated as a real timestamp.\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 0}], 3), [\\\"a\\\"])\\n\\n    def test_zero_is_valid_timestamp_not_expired(self):\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 0}], -1), [])\\n\\n    def test_zero_boundary_inclusive(self):\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 0}], 0), [\\\"a\\\"])\\n\\n    def test_missing_expiry_never_expires(self):\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\"}], 3), [])\\n\\n    def test_null_expiry_never_expires(self):\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": None}], 3), [])\\n\\n    def test_negative_timestamp(self):\\n        self.assertEqual(expired_keys([{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": -5}], 0), [\\\"a\\\"])\\n\\n    def test_preserves_input_order(self):\\n        records = [\\n            {\\\"key\\\": \\\"c\\\", \\\"expires_at\\\": 1},\\n            {\\\"key\\\": \\\"b\\\", \\\"expires_at\\\": 9},\\n            {\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 2},\\n        ]\\n        self.assertEqual(expired_keys(records, 3), [\\\"c\\\", \\\"a\\\"])\\n\\n    def test_preserves_duplicates(self):\\n        records = [\\n            {\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 1},\\n            {\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 2},\\n        ]\\n        self.assertEqual(expired_keys(records, 3), [\\\"a\\\", \\\"a\\\"])\\n\\n    def test_mixed_missing_null_and_values(self):\\n        records = [\\n            {\\\"key\\\": \\\"keep_missing\\\"},\\n            {\\\"key\\\": \\\"keep_null\\\", \\\"expires_at\\\": None},\\n            {\\\"key\\\": \\\"drop_zero\\\", \\\"expires_at\\\": 0},\\n            {\\\"key\\\": \\\"drop_past\\\", \\\"expires_at\\\": 2},\\n            {\\\"key\\\": \\\"keep_boundary_future\\\", \\\"expires_at\\\": 4},\\n            {\\\"key\\\": \\\"drop_boundary\\\", \\\"expires_at\\\": 3},\\n        ]\\n        self.assertEqual(\\n            expired_keys(records, 3),\\n            [\\\"drop_zero\\\", \\\"drop_past\\\", \\\"drop_boundary\\\"],\\n        )\\n\\n    def test_does_not_mutate_input_objects(self):\\n        records = [\\n            {\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 1},\\n            {\\\"key\\\": \\\"b\\\", \\\"expires_at\\\": None},\\n            {\\\"key\\\": \\\"c\\\"},\\n        ]\\n        snapshot = [dict(row) for row in records]\\n        expired_keys(records, 3)\\n        self.assertEqual(records, snapshot)\\n\\n    def test_returns_new_list_not_input(self):\\n        records = [{\\\"key\\\": \\\"a\\\", \\\"expires_at\\\": 1}]\\n        result = expired_keys(records, 3)\\n        self.assertIsNot(result, records)\\n\\n    def test_empty_records(self):\\n        self.assertEqual(expired_keys([], 3), [])\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    unittest.main()\"}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 2327,
+        "completion_tokens": 1272,
+        "total_tokens": 3599,
+        "prompt_tokens_details": {
+          "cached_tokens": 2016,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 241,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 620,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 264.781659,
+        "response_token/s": 53.52251887012286
+      }
+    },
+    {
+      "step": 4,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "Wait — test_returns_new_list_not_input: result is a new list built by append, so assertIsNot passes. Good.\n\nNow run the public tests.\n",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_0000000000000005",
+            "type": "function",
+            "function": {
+              "name": "run_tests",
+              "arguments": "{}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 3634,
+        "completion_tokens": 51,
+        "total_tokens": 3685,
+        "prompt_tokens_details": {
+          "cached_tokens": 2320,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 33,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 21,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 545.6016529999999,
+        "response_token/s": 49.325534041712
+      }
+    },
+    {
+      "step": 5,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "All 15 tests pass, including the original test_past. Done. Give a concise summary.\n",
+        "content": "Fixed and verified. All 15 tests pass (including the original `test_past`).\n\n**Bug in `expiry.py`:** the filter was `if row.get(\"expires_at\") and row[\"expires_at\"] < now`, which had two defects:\n1. **Truthiness check dropped `0`** — a valid timestamp of `0` was falsy and silently treated as \"no expiry\".\n2. **Exclusive comparison `< now`** — a record expiring exactly at `now` was reported as not expired.\n\n**Fix:** keep the same signature/return contract, but test explicitly for presence and use inclusive comparison:\n\n```python\nresult = []\nfor row in records:\n    expires_at = row.get(\"expires_at\")\n    if expires_at is not None and expires_at <= now:\n        result.append(row[\"key\"])\nreturn result\n```\n\n- Missing key or `None` → `is not None` is false → never expires.\n- `0` (and negatives) treated as real timestamps.\n- `<=` makes expiry inclusive.\n- Iterating in order and appending keys preserves input order and duplicates; records are only read, never mutated, and a fresh list is returned.\n\n**Regression tests added in `test_expiry.py`:** inclusive boundary (`expires_at == now`), future not expired, `0` as valid timestamp (expired / not expired / boundary at `now=0`), missing key, null expiry, negative timestamp, input-order preservation, duplicate preservation, a mixed case covering all categories at once, no-mutation snapshot check, new-list identity check, and empty input.\n\nOnly `expiry.py` and `test_expiry.py` were edited."
+      },
+      "usage": {
+        "prompt_tokens": 4057,
+        "completion_tokens": 379,
+        "total_tokens": 4436,
+        "prompt_tokens_details": {
+          "cached_tokens": 3632,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 20,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 170,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 306.935503,
+        "response_token/s": 52.36312616272321
+      }
+    }
+  ],
+  "acceptance": {
+    "exit_code": 0,
+    "timeout": false,
+    "output": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.002s\n\nOK\n",
+    "public_tests": {
+      "exit_code": 0,
+      "timeout": false,
+      "output": "test_does_not_mutate_input_objects (test_expiry.ExpiryTest.test_does_not_mutate_input_objects) ... ok\ntest_empty_records (test_expiry.ExpiryTest.test_empty_records) ... ok\ntest_future_not_expired (test_expiry.ExpiryTest.test_future_not_expired) ... ok\ntest_inclusive_boundary (test_expiry.ExpiryTest.test_inclusive_boundary) ... ok\ntest_missing_expiry_never_expires (test_expiry.ExpiryTest.test_missing_expiry_never_expires) ... ok\ntest_mixed_missing_null_and_values (test_expiry.ExpiryTest.test_mixed_missing_null_and_values) ... ok\ntest_negative_timestamp (test_expiry.ExpiryTest.test_negative_timestamp) ... ok\ntest_null_expiry_never_expires (test_expiry.ExpiryTest.test_null_expiry_never_expires) ... ok\ntest_past (test_expiry.ExpiryTest.test_past) ... ok\ntest_preserves_duplicates (test_expiry.ExpiryTest.test_preserves_duplicates) ... ok\ntest_preserves_input_order (test_expiry.ExpiryTest.test_preserves_input_order) ... ok\ntest_returns_new_list_not_input (test_expiry.ExpiryTest.test_returns_new_list_not_input) ... ok\ntest_zero_boundary_inclusive (test_expiry.ExpiryTest.test_zero_boundary_inclusive) ... ok\ntest_zero_is_valid_timestamp_expired (test_expiry.ExpiryTest.test_zero_is_valid_timestamp_expired) ... ok\ntest_zero_is_valid_timestamp_not_expired (test_expiry.ExpiryTest.test_zero_is_valid_timestamp_not_expired) ... ok\n\n----------------------------------------------------------------------\nRan 15 tests in 0.000s\n\nOK\n"
+    }
+  },
+  "changes": {
+    "expiry.py": {
+      "sha256": "63a053bfdfae713a54f82ff34fc43870df765e3448c4211182f16bc6e619f498",
+      "diff": "--- original/expiry.py\n+++ candidate/expiry.py\n@@ -1,3 +1,14 @@\n def expired_keys(records, now):\n-    \"\"\"Return expired keys in input order, without changing records.\"\"\"\n-    return [row[\"key\"] for row in records if row.get(\"expires_at\") and row[\"expires_at\"] < now]\n+    \"\"\"Return expired keys in input order, without changing records.\n+\n+    Expiry is inclusive: a record is expired when ``expires_at <= now``.\n+    A missing or null ``expires_at`` never expires; ``0`` is a valid\n+    timestamp. Input order and duplicates are preserved, and the input\n+    record objects are never mutated.\n+    \"\"\"\n+    result = []\n+    for row in records:\n+        expires_at = row.get(\"expires_at\")\n+        if expires_at is not None and expires_at <= now:\n+            result.append(row[\"key\"])\n+    return result"
+    },
+    "test_expiry.py": {
+      "sha256": "728b60a0068cd983edcfd3d1337a421f931cacbf89338e841ccddbc29035b8f3",
+      "diff": "--- original/test_expiry.py\n+++ candidate/test_expiry.py\n@@ -1,6 +1,84 @@\n import unittest\n from expiry import expired_keys\n+\n+\n class ExpiryTest(unittest.TestCase):\n     def test_past(self):\n-        self.assertEqual(expired_keys([{\"key\":\"a\",\"expires_at\":2}], 3), [\"a\"])\n-if __name__ == \"__main__\": unittest.main()\n+        self.assertEqual(expired_keys([{\"key\": \"a\", \"expires_at\": 2}], 3), [\"a\"])\n+\n+    def test_inclusive_boundary(self):\n+        # expires_at == now counts as expired.\n+        self.assertEqual(expired_keys([{\"key\": \"a\", \"expires_at\": 3}], 3), [\"a\"])\n+\n+    def test_future_not_expired(self):\n+        self.assertEqual(expired_keys([{\"key\": \"a\", \"expires_at\": 4}], 3), [])\n+\n+    def test_zero_is_valid_timestamp_expired(self):\n+        # 0 is falsy but must still be treated as a real timestamp.\n+        self.assertEqual(expired_keys([{\"key\": \"a\", \"expires_at\": 0}], 3), [\"a\"])\n+\n+    def test_zero_is_valid_timestamp_not_expired(self):\n+        self.assertEqual(expired_keys([{\"key\": \"a\", \"expires_at\": 0}], -1), [])\n+\n+    def test_zero_boundary_inclusive(self):\n+        self.assertEqual(expired_keys([{\"key\": \"a\", \"expires_at\": 0}], 0), [\"a\"])\n+\n+    def test_missing_expiry_never_expires(self):\n+        self.assertEqual(expired_keys([{\"key\": \"a\"}], 3), [])\n+\n+    def test_null_expiry_never_expires(self):\n+        self.assertEqual(expired_keys([{\"key\": \"a\", \"expires_at\": None}], 3), [])\n+\n+    def test_negative_timestamp(self):\n+        self.assertEqual(expired_keys([{\"key\": \"a\", \"expires_at\": -5}], 0), [\"a\"])\n+\n+    def test_preserves_input_order(self):\n+        records = [\n+            {\"key\": \"c\", \"expires_at\": 1},\n+            {\"key\": \"b\", \"expires_at\": 9},\n+            {\"key\": \"a\", \"expires_at\": 2},\n+        ]\n+        self.assertEqual(expired_keys(records, 3), [\"c\", \"a\"])\n+\n+    def test_preserves_duplicates(self):\n+        records = [\n+            {\"key\": \"a\", \"expires_at\": 1},\n+            {\"key\": \"a\", \"expires_at\": 2},\n+        ]\n+        self.assertEqual(expired_keys(records, 3), [\"a\", \"a\"])\n+\n+    def test_mixed_missing_null_and_values(self):\n+        records = [\n+            {\"key\": \"keep_missing\"},\n+            {\"key\": \"keep_null\", \"expires_at\": None},\n+            {\"key\": \"drop_zero\", \"expires_at\": 0},\n+            {\"key\": \"drop_past\", \"expires_at\": 2},\n+            {\"key\": \"keep_boundary_future\", \"expires_at\": 4},\n+            {\"key\": \"drop_boundary\", \"expires_at\": 3},\n+        ]\n+        self.assertEqual(\n+            expired_keys(records, 3),\n+            [\"drop_zero\", \"drop_past\", \"drop_boundary\"],\n+        )\n+\n+    def test_does_not_mutate_input_objects(self):\n+        records = [\n+            {\"key\": \"a\", \"expires_at\": 1},\n+            {\"key\": \"b\", \"expires_at\": None},\n+            {\"key\": \"c\"},\n+        ]\n+        snapshot = [dict(row) for row in records]\n+        expired_keys(records, 3)\n+        self.assertEqual(records, snapshot)\n+\n+    def test_returns_new_list_not_input(self):\n+        records = [{\"key\": \"a\", \"expires_at\": 1}]\n+        result = expired_keys(records, 3)\n+        self.assertIsNot(result, records)\n+\n+    def test_empty_records(self):\n+        self.assertEqual(expired_keys([], 3), [])\n+\n+\n+if __name__ == \"__main__\":\n+    unittest.main()"
+    }
+  },
+  "run_group": "f826ca2afaa04de2a05ff051c333d37d"
+}

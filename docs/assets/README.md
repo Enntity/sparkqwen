@@ -6,38 +6,39 @@ matching social card (1733 × 907); `social-preview.jpg` is its same-dimension
 JPEG export, below 1 MB.
 
 The cards show the two models SparkQwen serves and how to pick one:
-Qwen3.8-27B on one DGX Spark (`./start.sh --model qwen3.8-27b`; NVFP4, DFlash2 with
-exact verify, 262,144-token requests; a candidate that is not yet qualified) and
-Qwen3.8-Flash-Next on two DGX Sparks at TP=2 (`./start.sh --model qwen3.8-flash-next`,
-the default; FP4-Local, native MTP, up to 262,144-token requests by profile).
+Qwen3.8-27B on one DGX Spark (`./start.sh --model qwen3.8-27b`; NVFP4-QAD,
+DFlash2 with exact verify, 262,144-token requests) and Qwen3.8-Flash-Next on two
+DGX Sparks at TP=2 (`./start.sh --model qwen3.8-flash-next`, the default;
+FP4-Local, native MTP, up to 262,144-token requests by profile).
 
-They were composed on 2026-11-10 by [`make_cards.py`](make_cards.py) from the
-0.4.0 cards (this directory at commit `a0d38a3`), which the built-in image
-generation tool had produced from [these prompts](PROMPTS.md). The script
-keeps the purple arcade frame, starfield, logo, title lettering, wireframe
-tunnel and URL as they were, paints out the version, subtitle, metric columns
-and supporting lines, and sets the new text in Press Start 2P (SIL Open Font
-License 1.1; the font is not shipped here):
+They were composed by [`make_cards.py`](make_cards.py) from the 0.4.0 cards
+(this directory at commit `a0d38a3`), which the built-in image generation tool
+had produced from [these prompts](PROMPTS.md). The script keeps the purple
+arcade frame, starfield, logo, title lettering, wireframe tunnel and URL as they
+were, paints out the version, subtitle, metric columns and supporting lines, and
+sets the new text in Press Start 2P (SIL Open Font License 1.1; the font is not
+shipped here):
 
 ```sh
 python3 docs/assets/make_cards.py OLD_CARDS_DIR PressStart2P-Regular.ttf docs/assets
 ```
 
-Both cards were visually checked. The cards carry no version number.
-They were rendered again on 2026-11-25 with the `--model` values named after
-the models (`qwen3.8-27b`, `qwen3.8-flash-next`); the social card sets the
-commands slightly smaller so the longer one stops short of the tunnel.
+Both cards were visually checked after re-rendering on 2026-12-02 for **0.8.0**
+with unified-engine SparkModelBench figures (RigMark 1.3.0, low effort, 2,200 MHz
+GPU clock cap, both models passing 4/4 RigMark Quality):
 
-The only figures on them are historical **0.3.1** Flash-Next measurements,
-labelled as such: code **106.4 tok/s** and cold 16K prefill **4,142 tok/s**
-(RigMark 1.1.0, low effort). They use the first passing complete run of two
-scheduled runs; both runs and all repetitions are in the
-[qualification report](../../results/2026-10-24-common-engine/RESULT.md).
-The 27B lane shows no figure: it has no qualification run yet.
+- **Flash-Next (TP=2, `8x262k`, Spark):** code **115.4 tok/s** (median of 5),
+  C8 capped concurrency **284.5 tok/s** aggregate (median of 3), cold 32K prefill
+  **4,175 tok/s** (8K 4,155 tok/s, median of 3).
+- **Qwen3.8-27B (TP=1, `27b-max`):** code **82.5 tok/s** (median of 5), C8 capped
+  concurrency **157.9 tok/s** aggregate (median of 3), cold 8K prefill
+  **1,808 tok/s** (median of 3).
 
-"Exact verify" is on the 27B lane only and means what the main README says
-there: text byte-identical to serial decode. The guard line describes the
-default-on pattern filter, not protection from all exfiltration. See
-[coverage and limits](../TOOL-GUARD.md).
+All repetitions, prefill depths, staggered C4 runs, quality receipts and limits
+are in [results/2026-12-01-release-0.8.0](../../results/2026-12-01-release-0.8.0/RESULT.md).
+
+"Exact verify" is on the 27B lane and means text byte-identical to serial decode.
+The guard line describes the default-on pattern filter, not protection from all
+exfiltration. See [coverage and limits](../TOOL-GUARD.md).
 
 Committing these files does not itself update GitHub's saved social preview.

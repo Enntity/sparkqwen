@@ -3,6 +3,33 @@
 
 What to know before relying on SparkQwen.
 
+## Version 0.8.0 scope
+
+Both models were measured directly on the published 0.8.0 images with
+SparkModelBench (`918e86b`, RigMark 1.3.0, low effort, 2,200 MHz GPU clock cap)
+([results](../results/2026-12-01-release-0.8.0/RESULT.md)). Video,
+long-context, capacity, DaisyRose-27B, disk prefix-cache, and XML batteries
+keep their dated receipts. Remaining known limits on 0.8.0:
+
+- **Flash-Next RigMark code output cap:** 1 of 5 RigMark code decode runs hit
+  the 8,192-token cap (`4/5` code gates, `14/15` overall; prose `5/5`,
+  structured `5/5`). RigMark Quality passed `4/4`.
+- **27B `lp_repeat` under W4A4 prefill:** on the 65,916-token prompt-logprob
+  repeatability check with `ATLAS_DENSE_FFN_CUTLASS_W4A4=1`, Runs 1 and 2
+  matched bit-for-bit (`65b87845ac9b`, sum `-43,720.58`) while Run 3 returned
+  a different hash (`0b27063d0701`, sum `-43,655.42`). Under W4A8
+  (`ATLAS_DENSE_FFN_CUTLASS_W4A4=0`), all 3 runs matched bit-for-bit.
+- **27B batch exactness boundary:** `ATLAS_EXACT_BATCH=0` keeps single-sequence
+  decode and verify (1..=16 rows) byte-identical to serial decode (`8/8`
+  verified), while multi-sequence verify batches past 16 rows switch to faster
+  tile GEMMs. Set `ATLAS_EXACT_BATCH=1` in a custom profile if strict
+  batch-invariance across concurrent streams is required.
+- **27B profile measured vs default:** the 0.8.0 head-to-head SparkModelBench
+  run used `PROFILE=27b-max` (DFlash2 + DSpine, 32 slots, 2,042 MiB display
+  carveout, 365K BF16 KV); `PROFILE=27b` (DFlash2 only, 64 slots, ~544K BF16
+  KV) remains the default and enables the same W4A4 prefill, scheduler, grammar,
+  and wide-batch verify levers.
+
 ## Version 0.7.0 scope
 
 Both models were measured on the release images

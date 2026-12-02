@@ -1,0 +1,55 @@
+{
+ "_license": "SPDX-License-Identifier: AGPL-3.0-only",
+ "date": "2026-12-01",
+ "product": "SparkQwen",
+ "version": "0.8.0",
+ "install_tree": "d1b605e76f01bf7121ccae9e6865967678923e7d",
+ "image_source_commit": "fdf2e03763e39af5c99de6b819190974ea3db7b4",
+ "flash_next": {
+  "kernel_target": "qwen3.8-flash-next",
+  "engine_repository": "https://github.com/Enntity/atlas.git",
+  "engine_branch": "spark",
+  "engine_commit": "2e74e94e66412083405a3c23efed3300168863ff",
+  "engine_tree": "1ca717fe1b6395dce5eb4bc6a8dc839f6e715987",
+  "registry_tags": [
+   "d1b605e76f01",
+   "0.8.0"
+  ],
+  "local_image_id": "sha256:1f0a100d12241285026fda6e27b65a486ed71e94b9ae0e4bb2ed08cc352cf2e6",
+  "registry_digest": "sha256:dbc84106339b2c9521f7c32b4aa611c3656ea9548ee5025d503df1dc20fffedd",
+  "engine_binary_sha256": "28394a50125e6de0b4f94a124992c19e0b2dd3d90d8f47fa973c07dd4ba62e4f",
+  "tested_exact_published_image": true,
+  "cpu_tests": {
+   "suites": 91,
+   "passed": 8908,
+   "failed": 0,
+   "ignored": 313,
+   "clippy_clean": true
+  },
+  "gpu_run_of_this_engine_binary": true
+ },
+ "qwen38_27b": {
+  "kernel_target": "qwen3.8-27b",
+  "engine_repository": "https://github.com/Enntity/atlas.git",
+  "engine_branch": "spark",
+  "engine_commit": "2e74e94e66412083405a3c23efed3300168863ff",
+  "engine_tree": "1ca717fe1b6395dce5eb4bc6a8dc839f6e715987",
+  "registry_tags": [
+   "d1b605e76f01-27b",
+   "0.8.0-27b"
+  ],
+  "local_image_id": "sha256:5ed30fa6a4acda26b2d2c50386791153edcb4313095135453cca20f1dc6f35f2",
+  "registry_digest": "sha256:47efa4c12e1ca53dc6cfdb20e8c8887d580dc5595bc75328bfaac6e6f0e46fd0",
+  "engine_binary_sha256": "c0e137c9d3349ecd78937b016117a4e4ce22b2e35267a9f2c978bf55502395e3",
+  "tested_exact_published_image": true,
+  "cpu_tests": {
+   "suites": 91,
+   "passed": 8908,
+   "failed": 0,
+   "ignored": 313,
+   "clippy_clean": true
+  },
+  "gpu_run_of_this_engine_binary": true
+ },
+ "anonymous_registry_verified": true
+}

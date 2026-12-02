@@ -101,8 +101,8 @@ def lanes(card, x0, x1, y, k, ky, cmd=18):
     mid = (x0 + x1) // 2
     card.rule(mid - int(18 * k), y, y + int(160 * ky))
     lane = [
-        (x0, ["ONE DGX SPARK", "CANDIDATE"], "Qwen3.8-27B", "./start.sh --model qwen3.8-27b",
-         ["NVFP4", "DFlash2", "exact verify", "262K"]),
+        (x0, ["ONE DGX SPARK", "TP=1"], "Qwen3.8-27B", "./start.sh --model qwen3.8-27b",
+         ["NVFP4-QAD", "DFlash2", "exact verify", "262K"]),
         (mid + int(18 * k), ["TWO DGX SPARKS", "TP=2"], "Qwen3.8-Flash-Next", "./start.sh --model qwen3.8-flash-next",
          ["FP4-Local", "native MTP", "262K"]),
     ]
@@ -122,11 +122,11 @@ def banner(base, font, out):
     c.text((1100, 168), ["TWO MODELS"], 30, YELLOW, glow=ORANGE)
     c.text((88, 258), ["Qwen3.8 on NVIDIA DGX Spark", "switch with --model"], 23, WHITE)
     lanes(c, 100, 1500, 322, 1.0, 1.0)
-    for y, parts in ((537, ["Common Atlas engine", "prefix caching"]),
-                     (580, ["Tool-call exfiltration guard", "on by default"]),
-                     (624, ["Flash-Next: 106.4 tok/s code", "4,142 tok/s prefill"])):
-        c.text((172, y), parts, 20, WHITE)
-    c.text((172, 668), ["0.3.1 benchmarks", "RigMark 1.1.0", "low effort"], 14, DIM, gap=10)
+    for y, parts in ((537, ["Unified Atlas engine", "prefix cache", "tool guard"]),
+                     (580, ["Flash-Next: 115.4 code", "284.5 C8", "4,175 prefill"]),
+                     (624, ["27B (1 Spark): 82.5 code", "157.9 C8", "1,808 prefill"])):
+        c.text((172, y), parts, 19, WHITE, gap=14)
+    c.text((172, 668), ["0.8.0", "SparkModelBench (RigMark 1.3.0)", "4/4 Quality", "tok/s"], 14, DIM, gap=10)
     c.stars(1)
     c.im.save(out, optimize=True)
 
@@ -144,11 +144,11 @@ def social(base, font, out):
     c.text((888, 218), ["TWO MODELS"], 22, YELLOW, glow=ORANGE)
     c.text((82, 308), ["Qwen3.8 on NVIDIA DGX Spark", "switch with --model"], 19, WHITE)
     lanes(c, 82, 1150, 384, 0.84, 1.08, cmd=16.7)  # the Flash-Next command stops short of the tunnel
-    for y, parts in ((618, ["Common Atlas engine", "prefix caching"]),
-                     (668, ["Tool-call exfiltration guard", "on by default"]),
-                     (718, ["Flash-Next: 106.4 tok/s code", "4,142 prefill"])):
-        c.text((170, y), parts, 17, WHITE, gap=12)
-    c.text((170, 770), ["0.3.1 benchmarks", "RigMark 1.1.0", "low effort"], 13, DIM, gap=9)
+    for y, parts in ((618, ["Unified Atlas engine", "prefix cache", "tool guard"]),
+                     (668, ["Flash-Next: 115.4 code", "284.5 C8", "4,175 prefill"]),
+                     (718, ["27B (1 Spark): 82.5 code", "157.9 C8", "1,808 prefill"])):
+        c.text((170, y), parts, 16, WHITE, gap=11)
+    c.text((170, 770), ["0.8.0", "SparkModelBench", "RigMark 1.3.0", "4/4 Quality", "tok/s"], 12, DIM, gap=8)
     c.stars(2)
     c.im.save(out, optimize=True)
     c.im.save(Path(out).with_suffix(".jpg"), quality=90)

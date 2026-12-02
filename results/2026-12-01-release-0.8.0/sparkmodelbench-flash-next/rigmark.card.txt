@@ -1,0 +1,64 @@
+╭────────────────────────────────────────────────────────────────────────╮
+│                                                                        │
+│  R I G M A R K   //   AGENT WORKLOAD RECEIPT                           │
+│  BENCHMARKS LOCAL AI HOW CODING AGENTS ACTUALLY USE IT                 │
+│  ▲  14/15 BASIC OUTPUT GATES PASSED — DO NOT HEADLINE                  │
+│  INCOMPLETE SUITE: prefill, concurrency not measured                   │
+│                                                                        │
+├─ MODEL ────────────────────────────────────────────────────────────────┤
+│                                                                        │
+│  qwen3.8-flash-next-atlas                                              │
+│                                                                        │
+├─ SINGLE STREAM ────────────────────────────────────────────────────────┤
+│                                                                        │
+│  WORKLOAD         tok/s       Range tok/s   Last (s)    Checks         │
+│  PROSE             58.6         56.7–58.9       22.5     ✓ 5/5         │
+│  CODE             115.4       104.4–130.5       17.6     ✗ 4/5         │
+│  STRUCTURED*      129.1       125.9–130.6        4.8     ✓ 5/5         │
+│                                                                        │
+│  * Predictable JSON ceiling; not general agent performance.            │
+│  Decode medians are estimates; rates include streamed reasoning.       │
+│                                                                        │
+├─ PREFILL ──────────────────────────────────────────────────────────────┤
+│                                                                        │
+│  NOT MEASURED: prefill skipped (--skip-prefill).                       │
+│                                                                        │
+├─ CAPPED CONCURRENT GENERATION ─────────────────────────────────────────┤
+│                                                                        │
+│  NOT MEASURED: concurrency skipped (--skip-concurrency).               │
+│                                                                        │
+├─ APPLIANCE ────────────────────────────────────────────────────────────┤
+│                                                                        │
+│  Hardware: 2x NVIDIA DGX Spark (GB10, 128 GB unified memory each, 2200 │
+│    MHz GPU clock cap)                                                  │
+│  Topology: TP=2 / EP=2 over direct dual-rail ConnectX-7 RoCE v2        │
+│    (rocep1s0f0,roceP2p1s0f0)                                           │
+│  Checkpoint: nvidia/Qwen3.8-Flash-Next-FP4-Local @ b9ce18a6887e        │
+│  Quantisation: Spark mode: native FP4-Local target (NVFP4 routed       │
+│    experts, MXFP8 GDN/attn/shared, NVFP4 PLE off NVMe, BF16            │
+│    lm_head/embed) + NVFP4 MTP draft projections                        │
+│  KV cache: bf16 (KV sharded across TP2, 3,550,160 max KV tokens)       │
+│  Engine: SparkQwen 0.8.0 (Enntity/atlas spark @ 2e74e94e6, profile     │
+│    8x262k, Spark mode)                                                 │
+│                                                                        │
+├─ SETTINGS ─────────────────────────────────────────────────────────────┤
+│                                                                        │
+│  SUITE: CUSTOM SETTINGS                                                │
+│  Changed: --skip-prefill                                               │
+│  Changed: --skip-concurrency                                           │
+│  REQUEST: {"reasoning_effort": "low"}                                  │
+│  Temperature 0.0 | top_p 1.0 | seed 20260905 | protocol 1.3.0          │
+│  Decode: 5 runs, 8192-token cap | Prefill: skipped, 3 pairs            │
+│  Concurrency: skipped, 3 rounds, 256-token cap; workload code          │
+│  Cache isolation: random-salt-per-pair                                 │
+│  Comparison ID: sparkqwen-unify-20261201                               │
+│                                                                        │
+├─ RECEIPT ──────────────────────────────────────────────────────────────┤
+│                                                                        │
+│  SOURCE     git:946394fa53db  •  clean                                 │
+│  RIGMARK RELEASE: ahead of v0.0.4 (unreleased checkout)                │
+│  JSON sha256:3c652bae408f8a59…                                         │
+│  SHARE THE CARD • LINK THE JSON RECEIPT • #RIGMARK                     │
+│  github.com/alexellis/rigmark                                          │
+│                                                                        │
+╰────────────────────────────────────────────────────────────────────────╯
