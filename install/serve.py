@@ -236,6 +236,8 @@ def _with_drafter(args, drafter):
                 out.append('--draft-model-alt=${dspine}')
         elif a.startswith('--dflash-gamma='):
             out.append('--dflash-gamma=' + DSPINE_GAMMA)
+        elif a.startswith('--dflash-window-size='):
+            continue  # DFlash2's 2048 sliding window must not clamp DSpine's 8192 window.
         else:
             out.append(a)
     return out

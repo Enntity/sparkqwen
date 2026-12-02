@@ -64,17 +64,20 @@ class SingleSpark(unittest.TestCase):
     DSPINE = '/models/tencent--Qwen3.8-27B-DSpine-b16'
 
     def test_drafter_choice(self):
-        argv, _ = self.launch()  # the default stays DFlash2 at gamma 8
+        argv, _ = self.launch()  # the default stays DFlash2 at gamma 8 with its 2048 SWA window
         self.assertEqual(flag(argv, '--dflash-gamma'), '8')
+        self.assertEqual(flag(argv, '--dflash-window-size'), '2048')
         self.assertIsNone(flag(argv, '--draft-model-alt'))
         argv, _ = self.launch(SPARKQWEN_DRAFTER='dspine', DSPINE_PATH=self.DSPINE)
         self.assertEqual(flag(argv, '--draft-model'), self.DSPINE)
         self.assertEqual(flag(argv, '--dflash-gamma'), '16')
+        self.assertIsNone(flag(argv, '--dflash-window-size'))
         self.assertIsNone(flag(argv, '--draft-model-alt'))
         argv, _ = self.launch(SPARKQWEN_DRAFTER='both', DSPINE_PATH=self.DSPINE)
         self.assertEqual(flag(argv, '--draft-model'), '/models/incoai--Qwen3.8-27B-DFlash2')
         self.assertEqual(flag(argv, '--draft-model-alt'), self.DSPINE)
         self.assertEqual(flag(argv, '--dflash-gamma'), '16')
+        self.assertIsNone(flag(argv, '--dflash-window-size'))
         self.assertEqual(argv.count('--dflash'), 1)
 
     def test_the_three_27b_profiles(self):
