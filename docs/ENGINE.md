@@ -8,7 +8,7 @@ for the kernel target `qwen3.8-flash-next` (model type `qwen4_exp`).
 [`install/build.sh`](../install/build.sh) refuses any other tree.
 
 Both `qwen3.8-flash-next` and `qwen3.8-27b` share the unified engine pin
-`d3d0f8ce` (tree `d5aeed3a`) on `Enntity/atlas` `spark`, based
+`d88e6ed1` (tree `5e243344`) on `Enntity/atlas` `spark`, based
 on `spark` `4d9cccfbb` (Atlas-Inf `main` `cb4dcf9a7` plus SparkGLM 0.3.7 Phases
 1–4). On top of `spark`, the unified branch carries fused ViT and prefill norm
 launches (#43/#44), defer-only SSM verify pools and dead `mtp_prefill_hidden`
@@ -20,7 +20,14 @@ twins and joint conv, 128-row unchunked NVFP4 LM-head waves,
 prefix-cache `exact_replay_cap` fix, 2.2 GB dead prefill arena reclamation, 2D
 DFlash capture, QKV W4A8 activation reuse, batched DFlash verify CUDA graphs and
 parallel exact verify picks, retained page-locked H2D copies for DFlash/PLE/n-gram
-staging, and `ATLAS_DECODE_SHARE_MAX_CHUNK` (chunk 1 + continued chunks). Earlier,
+staging, `ATLAS_DECODE_SHARE_MAX_CHUNK` (chunk 1 + continued chunks), empty
+parameter-block grammar support for zero-parameter and optional-only Qwen3-Coder
+XML tools, single-GPU queued-first-chunk prefill with decode-share capping,
+opt-in CUTLASS SM120 native W4A4 dense-FFN prefill using static ModelOpt
+`input_scale`s (`ATLAS_DENSE_FFN_CUTLASS_W4A4=1`), hybrid single-sequence exact /
+wide-batch verify (`ATLAS_EXACT_BATCH=0`), and wide-batch DFlash propose
+acceleration (`ATLAS_DFLASH_SKINNY_MAX_M=16`, shared padded target `lm_head`
+twin `ATLAS_DFLASH_HEAD_TGEMM=1`, and the compacted-tail selector stride fix). Earlier,
 0.7.0 pinned `8a193a86` (tree `6b6125af`, `5f79b46b` plus Enntity/atlas#23) for
 Flash-Next and `q27/conc` (`a9db5243a`) for 27B; `5f79b46b` (tree `38c21dec`)
 was Atlas-Inf `main` `2f9c37083`, carrying #321, #322 and #323 plus `spark`'s
@@ -51,7 +58,7 @@ kernel target.
 `--model qwen3.8-27b` builds the `qwen3.8-27b` kernel target (model type `qwen3_5`)
 from the same unified Enntity/atlas `spark` commit pinned in
 [`install/atlas-source-27b.json`](../install/atlas-source-27b.json):
-`d3d0f8ce` (tree `d5aeed3a`). Earlier candidates pinned the standalone
+`d88e6ed1` (tree `5e243344`). Earlier candidates pinned the standalone
 `q27/conc` branch (up through `a9db5243a`), whose single-Spark serving work
 (Atlas-Inf/atlas#333, #335, #337, prefix-cache fixes Enntity/atlas#18/#19,
 shared-scan decode attention #20/#21, mixed-forward DFlash fix #22,

@@ -1,10 +1,10 @@
 {
   "schema": "sparkqwen.atlas-engine-source/v3",
-  "note": "Enntity/atlas spark (unified Flash-Next + 27B release on spark 4d9cccfbb / Atlas-Inf main cb4dcf9a7 + SparkGLM 0.3.7 Phases 1-4): fused ViT/prefill norm launches (#43/#44), defer-only SSM verify pools and dead mtp_prefill_hidden removal (~5.5 GB/rank saved), QKV MXFP8 activation quant reuse, C1 MTP fc_hidden batchm, UMA K2/3/4 verify argmax, 2-broadcast packed EP_CMD_VERIFY_BATCH, retained page-locked H2D staging, chunk-1 decode-share cap, plus all 27B/DFlash2 unified optimizations.",
+  "note": "Enntity/atlas spark (unified Flash-Next + 27B release on spark 4d9cccfbb / Atlas-Inf main cb4dcf9a7 + SparkGLM 0.3.7 Phases 1-4 + 27B/grammar fixes): zero-parameter and optional-only Qwen3-Coder XML tool grammar, single-GPU queued-first-chunk prefill with decode-share cap, opt-in CUTLASS SM120 native W4A4 dense-FFN prefill, hybrid single-seq exact / wide-batch verify (ATLAS_EXACT_BATCH=0), fast wide-batch DFlash propose (shared padded lm_head twin, skinny cap, retained H2D, compacted-tail stride fix), plus all Flash-Next TP=2 optimizations.",
   "repository": "https://github.com/Enntity/atlas.git",
   "branch": "spark",
-  "commit": "d3d0f8cede843aefa140b6be895e389d83826ff8",
-  "tree": "d5aeed3a4f0b35ef114e56ed24475127e6e72048",
+  "commit": "d88e6ed1ff06ff16cda074bc5ac2a51e5155680c",
+  "tree": "5e2433440b2f57d34726aca6cf9bd4eb79b843cd",
   "kernel_target": "qwen3.8-flash-next",
   "model_type": "qwen4_exp",
   "license": "AGPL-3.0-only"
