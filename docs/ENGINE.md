@@ -8,7 +8,7 @@ for the kernel target `qwen3.8-flash-next` (model type `qwen4_exp`).
 [`install/build.sh`](../install/build.sh) refuses any other tree.
 
 Both `qwen3.8-flash-next` and `qwen3.8-27b` share the unified engine pin
-`53a4e54e` (tree `35f56a43`) on `Enntity/atlas` `spark`, based
+`2e74e94e` (tree `1ca717fe`) on `Enntity/atlas` `spark`, based
 on `spark` `4d9cccfbb` (Atlas-Inf `main` `cb4dcf9a7` plus SparkGLM 0.3.7 Phases
 1–4). On top of `spark`, the unified branch carries fused ViT and prefill norm
 launches (#43/#44), defer-only SSM verify pools and dead `mtp_prefill_hidden`
@@ -58,7 +58,7 @@ kernel target.
 `--model qwen3.8-27b` builds the `qwen3.8-27b` kernel target (model type `qwen3_5`)
 from the same unified Enntity/atlas `spark` commit pinned in
 [`install/atlas-source-27b.json`](../install/atlas-source-27b.json):
-`53a4e54e` (tree `35f56a43`). Earlier candidates pinned the standalone
+`2e74e94e` (tree `1ca717fe`). Earlier candidates pinned the standalone
 `q27/conc` branch (up through `a9db5243a`), whose single-Spark serving work
 (Atlas-Inf/atlas#333, #335, #337, prefix-cache fixes Enntity/atlas#18/#19,
 shared-scan decode attention #20/#21, mixed-forward DFlash fix #22,
