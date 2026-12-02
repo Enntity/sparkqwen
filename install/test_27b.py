@@ -183,12 +183,17 @@ class SingleSpark(unittest.TestCase):
         for lever in ('ATLAS_EXACT_VERIFY', 'ATLAS_DENSE_PREFILL_BF16MMA', 'ATLAS_GDN_CHUNK_TC',
                       'ATLAS_QWEN38_PDL', 'ATLAS_QWEN38_PDL_DECODE', 'ATLAS_QWEN38_DECODE_FUSE',
                       'ATLAS_QWEN38_VERIFY_FUSE', 'ATLAS_QWEN38_VERIFY_DEFER', 'ATLAS_SKINNY_MMA',
-                      'ATLAS_ATTN_SHARED_SCAN', 'ATLAS_ATTN_ROWS128', 'ATLAS_ATTN_PREFILL_FUSED_QROPE',
+                      'ATLAS_ATTN_SHARED_SCAN', 'ATLAS_ATTN_ROWS128',
                       'ATLAS_DFLASH_NVFP4_TC', 'ATLAS_DFLASH_CTX_NVFP4', 'ATLAS_DFLASH_ASYNC_UPLOADS',
                       'ATLAS_DFLASH_CTX_ASYNC_POS', 'ATLAS_VERIFY_PICK_PAR', 'ATLAS_STRICT_SPEC',
-                      'ATLAS_PREFILL_SRPT', 'ATLAS_GLM_PC_EVICT', 'ATLAS_GLM_PC_BRANCH',
-                      'ATLAS_PREFILL_CODISPATCH'):
+                      'ATLAS_PREFILL_SRPT', 'ATLAS_PREFILL_CODISPATCH'):
             self.assertEqual(env.get(lever), '1', lever)
+        # Keep fused Q-RoPE off on 27B: A/B on GB10 measured +3-4% slower prefill at 2K-28K.
+        self.assertNotIn('ATLAS_ATTN_PREFILL_FUSED_QROPE', env)
+        # Keep GLM chain eviction off on 27B: it evicts intermediate restore-ladder
+        # checkpoints behind <think>-stripped multi-turn prefixes, regressing warm TTFT.
+        self.assertNotIn('ATLAS_GLM_PC_EVICT', env)
+        self.assertNotIn('ATLAS_GLM_PC_BRANCH', env)
         self.assertEqual(env.get('ATLAS_DFLASH_CONV_TWIN'), 'nvfp4')
         self.assertEqual(env.get('ATLAS_DECODE_TIME_SHARE'), '0.3')
         self.assertEqual(env.get('ATLAS_DECODE_SHARE_MAX_CHUNK'), '4096')

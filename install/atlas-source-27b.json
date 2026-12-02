@@ -3,8 +3,8 @@
   "note": "Enntity/atlas opt/sparkqwen-20261201 (unified Flash-Next + 27B branch on spark 4d9cccfbb / Atlas-Inf main cb4dcf9a7 + SparkGLM 0.3.7 Phases 1-4): shares the exact engine commit and tree as install/atlas-source.json. Carries all q27/conc features already upstream in main plus fused ViT/prefill norm launches (#43/#44), skinny-MMA fallback for DFlash NVFP4 twins and joint conv, 128-row unchunked NVFP4 LM-head waves, ATLAS_ATTN_ROWS128 wired into single-stream paged prefill, prefix-cache exact_replay_cap fix for 27B identical replay, 2.2 GB dead prefill arena reclamation, 2D DFlash capture, QKV W4A8 quant reuse, batched DFlash verify CUDA graphs and parallel exact verify picks, and ATLAS_DECODE_SHARE_MAX_CHUNK.",
   "repository": "https://github.com/Enntity/atlas.git",
   "branch": "opt/sparkqwen-20261201",
-  "commit": "599554ef32db33b94f4f4a581f870e5105002cf0",
-  "tree": "7eb0b9750dc5c8b305786c4338f4e7fd5e5d4f16",
+  "commit": "d3d0f8cede843aefa140b6be895e389d83826ff8",
+  "tree": "d5aeed3a4f0b35ef114e56ed24475127e6e72048",
   "kernel_target": "qwen3.8-27b",
   "model_type": "qwen3_5",
   "license": "AGPL-3.0-only"
