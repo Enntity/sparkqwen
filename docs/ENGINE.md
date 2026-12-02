@@ -2,13 +2,13 @@
 # The engine
 
 SparkQwen runs [Atlas](https://github.com/Atlas-Inf/atlas), built from
-[Enntity/atlas](https://github.com/Enntity/atlas) `opt/sparkqwen-20261201` at
+[Enntity/atlas](https://github.com/Enntity/atlas) `spark` at
 the commit pinned in [`install/atlas-source.json`](../install/atlas-source.json),
 for the kernel target `qwen3.8-flash-next` (model type `qwen4_exp`).
 [`install/build.sh`](../install/build.sh) refuses any other tree.
 
-Both `qwen3.8-flash-next` and `qwen3.8-27b` now share the unified engine pin
-`d3d0f8ce` (tree `d5aeed3a`) on `Enntity/atlas` `opt/sparkqwen-20261201`, based
+Both `qwen3.8-flash-next` and `qwen3.8-27b` share the unified engine pin
+`d3d0f8ce` (tree `d5aeed3a`) on `Enntity/atlas` `spark`, based
 on `spark` `4d9cccfbb` (Atlas-Inf `main` `cb4dcf9a7` plus SparkGLM 0.3.7 Phases
 1–4). On top of `spark`, the unified branch carries fused ViT and prefill norm
 launches (#43/#44), defer-only SSM verify pools and dead `mtp_prefill_hidden`
@@ -49,20 +49,15 @@ kernel target.
 ## Qwen3.8-27B on one Spark
 
 `--model qwen3.8-27b` builds the `qwen3.8-27b` kernel target (model type `qwen3_5`)
-from the same unified Enntity/atlas `opt/sparkqwen-20261201` commit pinned in
+from the same unified Enntity/atlas `spark` commit pinned in
 [`install/atlas-source-27b.json`](../install/atlas-source-27b.json):
 `d3d0f8ce` (tree `d5aeed3a`). Earlier candidates pinned the standalone
 `q27/conc` branch (up through `a9db5243a`), whose single-Spark serving work
 (Atlas-Inf/atlas#333, #335, #337, prefix-cache fixes Enntity/atlas#18/#19,
 shared-scan decode attention #20/#21, mixed-forward DFlash fix #22,
-`--stream-loop-guards` #24, and fast cold start #34) is now consolidated in
-`spark` / `opt/sparkqwen-20261201`. The variant is a candidate: its image passes
-the engine's workspace tests and Clippy, earlier focused before-and-after checks
-are recorded ([shared scan](../results/2026-11-10-27b-shared-scan/RESULT.md),
-[a request joining two decoders](../results/2026-11-10-27b-mixed-forward/RESULT.md)),
-and 0.7.0 recorded its first RigMark and exactness run
-([results](../results/2026-11-10-release-0.7.0/RESULT.md)), with the unified
-engine awaiting hardware qualification.
+`--stream-loop-guards` #24, and fast cold start #34) is consolidated in
+`spark`. Both models were measured on the unified 0.8.0 engine
+([results](../results/2026-12-01-release-0.8.0/RESULT.md)).
 
 The [tool-call guard](TOOL-GUARD.md) runs by default after parsing, before
 returning calls to clients. It is shared serving code; model decoding and GPU
