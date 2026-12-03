@@ -12,14 +12,16 @@ for this checkout, or `./start.sh status` for the version and image IDs on both 
 Version 0.8.0 unifies **Qwen3.8-Flash-Next (TP=2)** and **Qwen3.8-27B (TP=1)**
 onto one `Enntity/atlas` `spark` commit (`2e74e94e6`, tree `1ca717fe`, carrying
 SparkGLM 0.3.7 Phases 1–4 and the SparkQwen 0.8.0 engine and scheduler fixes),
-fixes zero-parameter Qwen3-Coder XML tool grammar (both models pass **4/4**
-RigMark Quality), adds CUTLASS SM120 W4A4 dense-FFN prefill, queued-first-chunk
-single-GPU prefill, and hybrid wide-batch verify on 27B, adds dual-rail
-ConnectX-7 auto-pairing (`fabric.py`), `gpu-clock-cap.sh`, `--tool-guard stream`,
-and 27B display carveout + disk prefix caching, and publishes full 5-lane
-head-to-head [SparkModelBench](https://enntity.github.io/sparkmodelbench/)
+fixes zero-parameter Qwen3-Coder XML tool grammar (**11/12** Flash-Next and
+**10/12** 27B on the expanded 12-task RigMark Quality suite, plus **24/24**
+16K–128K 2-hop needles on both models), adds CUTLASS SM120 W4A4 dense-FFN
+prefill, queued-first-chunk single-GPU prefill, and hybrid wide-batch verify on
+27B, adds dual-rail ConnectX-7 auto-pairing (`fabric.py`), `gpu-clock-cap.sh`,
+`--tool-guard stream`, and 27B display carveout + disk prefix caching, and
+publishes full head-to-head [SparkModelBench v2](https://enntity.github.io/sparkmodelbench/)
 receipts against two competing Spark stacks per model:
-[results/2026-12-01-release-0.8.0](results/2026-12-01-release-0.8.0/RESULT.md).
+[0.8.0 serving receipts](results/2026-12-01-release-0.8.0/RESULT.md) ·
+[v2 quality, needles & fidelity report](results/2026-12-02-sparkmodelbench-v2/RESULT.md).
 
 Earlier releases: 0.7.0 added the [prefix cache on disk](#prefix-cache-on-disk)
 for Flash-Next, made Spark mode and `8x262k` the defaults, and turned off two
@@ -105,18 +107,23 @@ control. [Mode details](docs/MODES.md).
 ## 0.8.0 performance measurements
 
 Measured on 2026-12-01 and 2026-12-02 with
-[SparkModelBench](https://enntity.github.io/sparkmodelbench/) (`918e86b`,
-RigMark 1.3.0, low reasoning effort, temperature 0, 2,200 MHz GPU clock cap)
-on idle DGX Sparks directly against two competing Spark stacks per model.
-Medians across 5 decode runs, 3 prefill pairs per depth, 3 concurrency rounds
-per width, and 3 measured staggered C4 rounds.
+[SparkModelBench v2](https://enntity.github.io/sparkmodelbench/) (serving lanes
+at `918e86b`; 12-task quality, 2-hop needles, and short + 32K prompt-logprob
+fidelity backfilled at `0272c09` / `9dc93e7`, RigMark 1.3.0, low reasoning
+effort, temperature 0, 2,200 MHz GPU clock cap) on idle DGX Sparks directly
+against two competing Spark stacks per model. Medians across 5 decode runs, 3
+prefill pairs per depth, 3 concurrency rounds per width, 3 measured staggered
+C4 rounds, `n=1` per quality task, 24 needle queries, and 47 fidelity chunks.
 
 ### Qwen3.8-Flash-Next (2× DGX Spark, TP=2)
 
-| SparkModelBench metric | SparkQwen 0.8.0 (`8x262k`) | KindlingAI `gr8 v1.2.0` | MiaAI-Lab vLLM `v0.30.0` |
+| SparkModelBench v2 metric | SparkQwen 0.8.0 (`8x262k`) | KindlingAI `gr8 v1.2.0` | MiaAI-Lab vLLM `v0.30.0` |
 |---|---:|---:|---:|
 | Weights / KV cache | FP4-Local · BF16 KV (3.55M) | EXLR8 3.00-bit · INT4/FP8 KV (2.10M) | NVFP4 · BF16 KV (1.43M) |
-| RigMark Quality (4 tasks, 300 s) | **4/4** (308.4 s) | **4/4** (154.2 s) | **4/4** (273.5 s) |
+| **SparkIndex v2 (0–100)** | **87.5** | 79.9 | 79.4 |
+| RigMark Quality (12 tasks, 300 s) | **11/12** (878.1 s) | **11/12** (**553.1 s**) | 10/12 (927.2 s) |
+| 2-hop Needles (16K–128K, 24 queries) | **24/24** (282.1 s) | **24/24** (603.1 s) | **24/24** (**226.2 s**) |
+| Distribution fidelity · short / 32K NLL | **1.4188 / 0.6144** (`-0.006` / `+0.001`) | 1.3888 / *capped* (`-0.036` / —) | **1.4308 / 0.6118** (`+0.006` / `-0.001`) |
 | Code / prose / structured decode (tok/s) | 115.41 (4/5) / 58.56 / 129.14 | **125.21 / 81.54 / 133.84** | 67.61 / 43.31 / 74.12 |
 | Cold prefill 8K / 32K / 64K / 128K (tok/s) | **4,155 / 4,175 / 3,954 / 3,592** | 3,210 / 3,171 / 3,110 / 3,010 | 3,408 / 3,503 / 3,473 / 3,441 |
 | Immediate replay 8K / 32K / 64K / 128K (TTFT) | **0.15 / 0.18 / 0.22 / 0.30 s** | 2.55 / 10.34 / 21.07 / 43.53 s | 0.33 / 0.28 / 0.36 / 0.36 s |
@@ -125,29 +132,35 @@ per width, and 3 measured staggered C4 rounds.
 
 ### Qwen3.8-27B (1× DGX Spark, TP=1)
 
-| SparkModelBench metric | SparkQwen 0.8.0 (`27b-max`) | TensorFold Native `v1.3.7` | MiaAI-Lab SGLang + DFlash2 |
+| SparkModelBench v2 metric | SparkQwen 0.8.0 (`27b-max`) | MiaAI-Lab SGLang + DFlash2 | TensorFold Native `v1.3.7` |
 |---|---:|---:|---:|
-| Weights / KV cache | NVFP4-QAD + TandemLLM · BF16 KV (365K) | NVFP4/FP8 · FP8 KV (8×262K) | NVFP4/FP8/BF16 head · FP8 KV (1.53M) |
-| RigMark Quality (4 tasks, 300 s) | **4/4** (187.7 s) | **4/4** (159.2 s) | **4/4** (328.4 s) |
-| Code / prose / structured decode (tok/s) | 82.47 / 32.09 / 129.38 | **97.04 / 35.53 / 134.56** | 49.33 / 20.12 / 60.53 |
-| Cold prefill 8K / 32K / 64K / 128K (tok/s) | 1,808 / 1,626 / **1,432 / 1,112** | 1,362 / 1,267 / 1,114 / 891 | **2,008 / 1,714** / 1,389 / 1,006 |
-| Immediate replay 8K / 32K / 64K / 128K (TTFT) | **0.12 / 0.17 / 0.24 / 0.38 s** | 5.90 / 25.78 / 58.84 / 147.16 s | 4.11 / 5.69 / 8.02 / 12.47 s |
-| Staggered C4 (4×16K) wall / S0 TTFT / gap | 65.88 s / **10.65 s** / **2.54 s** | 72.39 s / 13.54 s / 3.31 s | **60.09 s** / 17.01 s / 21.11 s |
-| Concurrency C1 / C2 / C4 / C8 agg (tok/s) | 50.10 / 72.17 / 115.58 / 157.92 | **50.71 / 87.98 / 137.94 / 189.36** | 32.12 / 58.08 / 103.18 / 172.71 |
+| Weights / KV cache | NVFP4-QAD + TandemLLM · BF16 KV (365K) | NVFP4/FP8/BF16 head · FP8 KV (1.53M) | NVFP4/FP8 · FP8 KV (8×262K) |
+| **SparkIndex v2 (0–100)** | **72.7** | 61.7 | 61.2 |
+| RigMark Quality (12 tasks, 300 s) | **10/12** (797.5 s) | **10/12** (937.2 s) | 9/12 (**522.3 s**) |
+| 2-hop Needles (16K–128K, 24 queries) | **24/24** (665.9 s) | **24/24** (**654.0 s**) | **24/24** (1,581.7 s) |
+| Distribution fidelity · short / 32K NLL | **1.3594 / 0.6264** (`-0.001` / `-0.002`) | **1.3614 / 0.6296** (`+0.001` / `+0.002`) | *unsupported (HTTP 400)* |
+| Code / prose / structured decode (tok/s) | 82.47 / 32.09 / 129.38 | 49.33 / 20.12 / 60.53 | **97.04 / 35.53 / 134.56** |
+| Cold prefill 8K / 32K / 64K / 128K (tok/s) | 1,808 / 1,626 / **1,432 / 1,112** | **2,008 / 1,714** / 1,389 / 1,006 | 1,362 / 1,267 / 1,114 / 891 |
+| Immediate replay 8K / 32K / 64K / 128K (TTFT) | **0.12 / 0.17 / 0.24 / 0.38 s** | 4.11 / 5.69 / 8.02 / 12.47 s | 5.90 / 25.78 / 58.84 / 147.16 s |
+| Staggered C4 (4×16K) wall / S0 TTFT / gap | 65.88 s / **10.65 s** / **2.54 s** | **60.09 s** / 17.01 s / 21.11 s | 72.39 s / 13.54 s / 3.31 s |
+| Concurrency C1 / C2 / C4 / C8 agg (tok/s) | 50.10 / 72.17 / 115.58 / 157.92 | 32.12 / 58.08 / 103.18 / 172.71 | **50.71 / 87.98 / 137.94 / 189.36** |
 
 Compared with SparkQwen 0.7.0 (`101.6` code / `53.6` prose / `261.1` C8 on
 Flash-Next; `66.4` code / `30.4` prose / `86.5` structured / `106.2` C8 on 27B),
 Flash-Next gains +9 to +14% across decode and C8 while holding **11–12 GiB**
 available RAM with zero swap on rank 0, and 27B gains **+24% code**, **+50%
 structured**, and **+49% C8 concurrency** while fixing identical-prompt replay
-(0.12–0.38 s) and passing **4/4** RigMark Quality. Both models passed **8/8**
-serial-vs-speculative `greedy_eq` checks, **21/21** `tool_probe`, **40/40**
-arithmetic, and **12/12** 24K two-hop needles. Limits noted in the report:
-one Flash-Next code run hit the 8,192-token cap (`4/5` code gates, `14/15`
-overall), and Run 3 of the 27B 65K `lp_repeat` check under W4A4 prefill differed
-from Runs 1 and 2 (`ATLAS_DENSE_FFN_CUTLASS_W4A4=0` restores 3/3 bit-identical
-prompt logprobs).
-[Every repetition, competitor card, raw receipt, and limit](results/2026-12-01-release-0.8.0/RESULT.md).
+(0.12–0.38 s) and passing **11/12** (Flash-Next) and **10/12** (27B) on the
+12-task RigMark Quality suite plus **24/24** 16K–128K 2-hop needles. Both models
+also passed **8/8** serial-vs-speculative `greedy_eq` checks, **21/21**
+`tool_probe`, **40/40** arithmetic, and **12/12** 24K two-hop needles. Limits
+noted in the reports: one Flash-Next code run hit the 8,192-token cap (`4/5`
+code gates, `14/15` overall), Flash-Next failed `statement-redact` and 27B
+failed `statement-redact` and `security-boundary` at `n=1`, and Run 3 of the 27B
+65K `lp_repeat` check under W4A4 prefill differed from Runs 1 and 2
+(`ATLAS_DENSE_FFN_CUTLASS_W4A4=0` restores 3/3 bit-identical prompt logprobs).
+[Serving receipts and competitor cards](results/2026-12-01-release-0.8.0/RESULT.md) ·
+[SparkModelBench v2 quality, needles & fidelity report](results/2026-12-02-sparkmodelbench-v2/RESULT.md).
 
 ## Quality and video
 
@@ -447,7 +460,9 @@ the pair. Three profiles (`PROFILE=`, in `install/profiles/`), every one with
 | `27b-saver` | DFlash2 | 0.59 | 8 |
 
 On the shipped 0.8.0 image (`2200 MHz` clock cap), `PROFILE=27b-max` passed
-**4/4** RigMark Quality tasks (187.7 s total) and **15/15** RigMark decode
+**10/12** RigMark Quality tasks (797.5 s total; **4/4** on the original 4-task
+subset in 187.7 s), **24/24** 16K–128K 2-hop needles, verified short and 32K
+prompt-logprob fidelity (`1.3594` / `0.6264` NLL), and **15/15** RigMark decode
 gates at **82.47 tok/s code, 32.09 prose, 129.38 structured, 1,808 tok/s cold
 8K prefill (1,112 tok/s at 128K), 0.12–0.38 s immediate prefix replay, and
 157.92 tok/s at eight concurrent streams**, with staggered 4×16K prefill

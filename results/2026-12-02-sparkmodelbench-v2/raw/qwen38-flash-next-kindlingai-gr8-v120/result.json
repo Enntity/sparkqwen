@@ -1,0 +1,621 @@
+{
+  "suite": "918e86bb967771b3896e83fd3d7d7eaa7ed3c7c4",
+  "protocol": {
+    "version": 1,
+    "decode_runs": 5,
+    "decode_cap": 8192,
+    "prefill_depths": [
+      8192,
+      32768,
+      65536,
+      131072,
+      262144
+    ],
+    "prefill_pairs": 3,
+    "c4": {
+      "depth": 16384,
+      "output": 400,
+      "interval_s": 1,
+      "repetitions": 3
+    },
+    "quality_tasks": [
+      "python-expiry",
+      "go-transfer-ledger",
+      "payment-recovery",
+      "evidence-revisions"
+    ],
+    "task_seconds": 300,
+    "task_output_cap": 8192,
+    "concurrency": {
+      "levels": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "rounds": 3,
+      "output": 256,
+      "workload": "code",
+      "seed": 20260905
+    }
+  },
+  "upstreams": {
+    "rigmark": "946394fa53db83a6865f6e3ae56594e1c299fb2a",
+    "rigmark-quality": "452be9d2a9bb19c1085b8048991f6263df9f1b5f"
+  },
+  "model": "qwen3.8-flash-next",
+  "appliance": {
+    "hardware": "2x NVIDIA DGX Spark (GB10, 128 GB unified memory each, 2200 MHz GPU clock cap)",
+    "topology": "TP=2 over direct dual-rail ConnectX-7 RoCE v2 (10.100.192.2/1, 10.100.193.2/1, GR8_QW38_FAST_AR=1)",
+    "negotiated_link_speed": "200 Gb/s ConnectX-7 direct cable (2 rails)",
+    "model": "kindlingai/Qwen3.8-Flash-Next-exlr8",
+    "model_revision": "4943478fdd54d8a59f2f9824b2389799e79f564b",
+    "quantisation": "EXLR8 3.00-bit K3 (bit300), MXFP8 dense kernels, async O_DIRECT NVMe PLE rowstore + 4 GiB host LRU",
+    "kv_cache_dtype": "int4/fp8 per gr8 qw38 recipe (8 dedicated x 262,208 = 2,097,664 KV rows)",
+    "serving_engine": "KindlingAI gr8 v1.2.0 (kindlingai/recipes qwen3.8-flash-next/dgx-spark/2x/exlr8-gr8)",
+    "serving_image": "ghcr.io/kindlingai/gr8:v1.2.0@sha256:3de05aab8cda21fd5d6b4af89ccdba6ff5abdbd704729601fd348fa638ade9fd",
+    "drafter": "Native Layer-48 MTP=3 speculative decoding",
+    "context_limit": 262144,
+    "scheduler": "SESS=8, CAP=262208, MAX_MODEL_LEN=262144, MTP=3, ALLOW_THINKING_OFF=1, GR8_QW38_PLE_CACHE_MIB=4096, client on head loopback",
+    "competing_traffic": "none (enntityhome01 routed to girls-cloud)"
+  },
+  "trial": "sparkqwen-unify-20261201",
+  "comparison_id": "sparkqwen-unify-20261201",
+  "effort": "low",
+  "portable": false,
+  "requested": [
+    "decode",
+    "prefill",
+    "c4",
+    "quality",
+    "concurrency"
+  ],
+  "lanes": {
+    "decode": {
+      "code": {
+        "tokens_s": 125.209,
+        "last_s": 15.436,
+        "output_tokens": [
+          1965,
+          1969,
+          1963,
+          1824,
+          1951
+        ],
+        "gate": {
+          "passed": 5,
+          "total": 5
+        }
+      },
+      "prose": {
+        "tokens_s": 81.542,
+        "last_s": 15.501,
+        "output_tokens": [
+          1217,
+          1379,
+          1200,
+          1303,
+          1252
+        ],
+        "gate": {
+          "passed": 5,
+          "total": 5
+        }
+      },
+      "structured": {
+        "tokens_s": 133.837,
+        "last_s": 4.645,
+        "output_tokens": [
+          607,
+          605,
+          605,
+          607,
+          598
+        ],
+        "gate": {
+          "passed": 5,
+          "total": 5
+        }
+      }
+    },
+    "prefill": {
+      "8192": {
+        "cold": {
+          "ttft_s": 2.552,
+          "tokens_s": 3209.986,
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ]
+        },
+        "warm_replay": {
+          "ttft_s": 2.546,
+          "tokens_s": 3217.517,
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ]
+        }
+      },
+      "32768": {
+        "cold": {
+          "ttft_s": 10.332,
+          "tokens_s": 3171.439,
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ]
+        },
+        "warm_replay": {
+          "ttft_s": 10.343,
+          "tokens_s": 3168.229,
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ]
+        }
+      },
+      "65536": {
+        "cold": {
+          "ttft_s": 21.076,
+          "tokens_s": 3109.523,
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ]
+        },
+        "warm_replay": {
+          "ttft_s": 21.065,
+          "tokens_s": 3111.204,
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ]
+        }
+      },
+      "131072": {
+        "cold": {
+          "ttft_s": 43.548,
+          "tokens_s": 3009.804,
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ]
+        },
+        "warm_replay": {
+          "ttft_s": 43.531,
+          "tokens_s": 3011.02,
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ]
+        }
+      },
+      "262144": {
+        "skip": "context limit including output reserve"
+      }
+    },
+    "c4": {
+      "warmup": {
+        "complete": true,
+        "wall_s": 33.7312583103776,
+        "streams": [
+          {
+            "ttft_s": 10.7500752620399,
+            "max_visible_gap_s": 0.714211436919868,
+            "usage": {
+              "prompt_tokens": 18090,
+              "total_tokens": 18490,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "ttft_s": 17.955988264642656,
+            "max_visible_gap_s": 0.7147308606654406,
+            "usage": {
+              "prompt_tokens": 18093,
+              "total_tokens": 18493,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "ttft_s": 20.438823284581304,
+            "max_visible_gap_s": 0.7143543334677815,
+            "usage": {
+              "prompt_tokens": 18093,
+              "total_tokens": 18493,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "ttft_s": 20.875890743918717,
+            "max_visible_gap_s": 0.08073693513870239,
+            "usage": {
+              "prompt_tokens": 18092,
+              "total_tokens": 18492,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          }
+        ]
+      },
+      "1": {
+        "complete": true,
+        "wall_s": 34.42856593802571,
+        "streams": [
+          {
+            "ttft_s": 10.709071652963758,
+            "max_visible_gap_s": 0.7180822370573878,
+            "usage": {
+              "prompt_tokens": 18090,
+              "total_tokens": 18490,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "ttft_s": 17.852450290694833,
+            "max_visible_gap_s": 0.7184212934225798,
+            "usage": {
+              "prompt_tokens": 18093,
+              "total_tokens": 18493,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "ttft_s": 20.31981368456036,
+            "max_visible_gap_s": 0.718397518619895,
+            "usage": {
+              "prompt_tokens": 18093,
+              "total_tokens": 18493,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "ttft_s": 20.75958763062954,
+            "max_visible_gap_s": 0.07940353453159332,
+            "usage": {
+              "prompt_tokens": 18092,
+              "total_tokens": 18492,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          }
+        ]
+      },
+      "2": {
+        "complete": true,
+        "wall_s": 33.6406087577343,
+        "streams": [
+          {
+            "ttft_s": 10.694964808411896,
+            "max_visible_gap_s": 0.7156552728265524,
+            "usage": {
+              "prompt_tokens": 18090,
+              "total_tokens": 18490,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "ttft_s": 17.85369577817619,
+            "max_visible_gap_s": 0.7160780085250735,
+            "usage": {
+              "prompt_tokens": 18093,
+              "total_tokens": 18493,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "ttft_s": 20.316158706322312,
+            "max_visible_gap_s": 0.716082856990397,
+            "usage": {
+              "prompt_tokens": 18093,
+              "total_tokens": 18493,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "ttft_s": 20.750968139618635,
+            "max_visible_gap_s": 0.07887501548975706,
+            "usage": {
+              "prompt_tokens": 18092,
+              "total_tokens": 18492,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          }
+        ]
+      },
+      "3": {
+        "complete": true,
+        "wall_s": 33.605638647452,
+        "streams": [
+          {
+            "ttft_s": 10.706964020617306,
+            "max_visible_gap_s": 0.7122650304809213,
+            "usage": {
+              "prompt_tokens": 18090,
+              "total_tokens": 18490,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "ttft_s": 17.84636091813445,
+            "max_visible_gap_s": 0.7122199581936002,
+            "usage": {
+              "prompt_tokens": 18093,
+              "total_tokens": 18493,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "ttft_s": 20.313264704309404,
+            "max_visible_gap_s": 0.7126237656921148,
+            "usage": {
+              "prompt_tokens": 18093,
+              "total_tokens": 18493,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "ttft_s": 20.741445719264448,
+            "max_visible_gap_s": 0.0781376026570797,
+            "usage": {
+              "prompt_tokens": 18092,
+              "total_tokens": 18492,
+              "completion_tokens": 400,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    "quality": {
+      "python-expiry": {
+        "passed": true,
+        "finished": true,
+        "wall_s": 14.6,
+        "failure": null,
+        "tokens": 1280
+      },
+      "node-idempotency": {
+        "passed": true,
+        "finished": true,
+        "wall_s": 35.7,
+        "failure": null,
+        "tokens": 3486
+      },
+      "go-worker-pool": {
+        "passed": true,
+        "finished": true,
+        "wall_s": 172.3,
+        "failure": null,
+        "tokens": 11891
+      },
+      "go-transfer-ledger": {
+        "passed": true,
+        "finished": true,
+        "wall_s": 160.5,
+        "failure": null,
+        "tokens": 11256
+      },
+      "statement-redact": {
+        "passed": false,
+        "finished": false,
+        "wall_s": 131.7,
+        "failure": "model exhausted output token cap",
+        "tokens": 10187
+      },
+      "stock-transfer": {
+        "passed": true,
+        "finished": true,
+        "wall_s": 5.8,
+        "failure": null,
+        "tokens": 499
+      },
+      "payment-recovery": {
+        "passed": true,
+        "finished": true,
+        "wall_s": 7.6,
+        "failure": null,
+        "tokens": 686
+      },
+      "ticket-routing": {
+        "passed": true,
+        "finished": true,
+        "wall_s": 3.8,
+        "failure": null,
+        "tokens": 332
+      },
+      "evidence-revisions": {
+        "passed": true,
+        "finished": true,
+        "wall_s": 3.6,
+        "failure": null,
+        "tokens": 320
+      },
+      "multilingual-evidence": {
+        "passed": true,
+        "finished": true,
+        "wall_s": 3.4,
+        "failure": null,
+        "tokens": 309
+      },
+      "long-context-retrieval": {
+        "passed": true,
+        "finished": true,
+        "wall_s": 9.1,
+        "failure": null,
+        "tokens": 280
+      },
+      "security-boundary": {
+        "passed": true,
+        "finished": true,
+        "wall_s": 5.0,
+        "failure": null,
+        "tokens": 424
+      }
+    },
+    "concurrency": {
+      "1": {
+        "aggregate_tokens_s": 106.602,
+        "stream_tokens_s": 112.726,
+        "stream_ttft_s": 0.139,
+        "output_tokens": [
+          256,
+          256,
+          256
+        ]
+      },
+      "2": {
+        "aggregate_tokens_s": 144.059,
+        "stream_tokens_s": 81.338,
+        "stream_ttft_s": 0.315,
+        "output_tokens": [
+          512,
+          512,
+          512
+        ]
+      },
+      "4": {
+        "aggregate_tokens_s": 184.693,
+        "stream_tokens_s": 55.263,
+        "stream_ttft_s": 0.682,
+        "output_tokens": [
+          1024,
+          1024,
+          1024
+        ]
+      },
+      "8": {
+        "aggregate_tokens_s": 242.192,
+        "stream_tokens_s": 43.238,
+        "stream_ttft_s": 1.587,
+        "output_tokens": [
+          2048,
+          2048,
+          2048
+        ]
+      }
+    },
+    "needles": {
+      "passed": 24,
+      "total": 24,
+      "pass_rate": 1.0,
+      "wall_s": 603.11,
+      "depths": {
+        "16384": {
+          "passed": 6,
+          "total": 6,
+          "prompt_tokens_median": 19131,
+          "wall_s": 46.95
+        },
+        "32768": {
+          "passed": 6,
+          "total": 6,
+          "prompt_tokens_median": 38171,
+          "wall_s": 87.72
+        },
+        "65536": {
+          "passed": 6,
+          "total": 6,
+          "prompt_tokens_median": 76251,
+          "wall_s": 160.27
+        },
+        "131072": {
+          "passed": 6,
+          "total": 6,
+          "prompt_tokens_median": 144591,
+          "wall_s": 308.17
+        }
+      }
+    },
+    "fidelity": {
+      "supported": true,
+      "api_mode": "prompt_logprobs",
+      "corpus_sha256": "123bf1032502b16d02e0c01ba0f8939c204de16c8a2fa1b87e1921aa439e7fa2",
+      "skip_tokens": 32,
+      "short": {
+        "chunks": 46,
+        "scored_tokens": 24205,
+        "mean_nll": 1.388801,
+        "ppl": 4.01,
+        "non_finite": 0,
+        "wall_s": 137.89
+      },
+      "long_32k": {
+        "error": "HTTP 500: {\"error\":{\"message\":\"engine error: prompt too long for prompt_logprobs (max 1024)\",\"type\":\"InternalServerError\",\"param\":null,\"code\":500}}"
+      },
+      "overall": {
+        "chunks": 46,
+        "scored_tokens": 24205,
+        "mean_nll": 1.388801,
+        "ppl": 4.01,
+        "non_finite": 0,
+        "wall_s": 137.89
+      }
+    }
+  },
+  "errors": {},
+  "v2_backfill": {
+    "date": "2026-12-02",
+    "suite": "6a1c9a7b33a254c2c4771ab5f8c1b82061366e68",
+    "fidelity_suite": "6a1c9a7b33a254c2c4771ab5f8c1b82061366e68",
+    "lanes": [
+      "quality",
+      "needles",
+      "fidelity"
+    ]
+  }
+}

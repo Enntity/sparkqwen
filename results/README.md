@@ -1,5 +1,9 @@
 # Results
 
+Latest comparative reports:
+- [SparkModelBench v2 quality, recall & fidelity backfill (Flash-Next & 27B), 2026-12-02](2026-12-02-sparkmodelbench-v2/RESULT.md)
+- [SparkQwen 0.8.0 serving release & head-to-head receipts, 2026-12-01](2026-12-01-release-0.8.0/RESULT.md)
+
 Each directory is one measured configuration: `RESULT.md` says what was run
 and what it showed, `raw/` holds the unedited receipts, and `SHA256SUMS`
 covers every raw file.
