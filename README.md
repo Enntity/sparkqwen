@@ -120,7 +120,7 @@ C4 rounds, `n=1` per quality task, 24 needle queries, and 47 fidelity chunks.
 | SparkModelBench v2 metric | SparkQwen 0.8.0 (`8x262k`) | KindlingAI `gr8 v1.2.0` | MiaAI-Lab vLLM `v0.30.0` |
 |---|---:|---:|---:|
 | Weights / KV cache | FP4-Local · BF16 KV (3.55M) | EXLR8 3.00-bit · INT4/FP8 KV (2.10M) | NVFP4 · BF16 KV (1.43M) |
-| **SparkIndex v2 (0–100)** | **87.5** | 79.9 | 79.4 |
+| **SparkIndex (0–100)** | **94.8** | 85.2 | 87.1 |
 | RigMark Quality (12 tasks, 300 s) | **11/12** (878.1 s) | **11/12** (**553.1 s**) | 10/12 (927.2 s) |
 | 2-hop Needles (16K–128K, 24 queries) | **24/24** (282.1 s) | **24/24** (603.1 s) | **24/24** (**226.2 s**) |
 | Distribution fidelity · short / 32K NLL | **1.4188 / 0.6144** (`-0.006` / `+0.001`) | 1.3888 / *capped* (`-0.036` / —) | **1.4308 / 0.6118** (`+0.006` / `-0.001`) |
@@ -135,7 +135,7 @@ C4 rounds, `n=1` per quality task, 24 needle queries, and 47 fidelity chunks.
 | SparkModelBench v2 metric | SparkQwen 0.8.0 (`27b-max`) | MiaAI-Lab SGLang + DFlash2 | TensorFold Native `v1.3.7` |
 |---|---:|---:|---:|
 | Weights / KV cache | NVFP4-QAD + TandemLLM · BF16 KV (365K) | NVFP4/FP8/BF16 head · FP8 KV (1.53M) | NVFP4/FP8 · FP8 KV (8×262K) |
-| **SparkIndex v2 (0–100)** | **72.7** | 61.7 | 61.2 |
+| **SparkIndex (0–100)** | **92.0** | 82.7 | 78.8 |
 | RigMark Quality (12 tasks, 300 s) | **10/12** (797.5 s) | **10/12** (937.2 s) | 9/12 (**522.3 s**) |
 | 2-hop Needles (16K–128K, 24 queries) | **24/24** (665.9 s) | **24/24** (**654.0 s**) | **24/24** (1,581.7 s) |
 | Distribution fidelity · short / 32K NLL | **1.3594 / 0.6264** (`-0.001` / `-0.002`) | **1.3614 / 0.6296** (`+0.001` / `+0.002`) | *unsupported (HTTP 400)* |
