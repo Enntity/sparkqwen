@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <p align="center">
-  <img src="docs/assets/banner.png" alt="SparkQwen 0.8.0: one repo, two models, switched with --model. Qwen3.8-27B on one DGX Spark (./start.sh --model qwen3.8-27b; NVFP4-QAD, DFlash2, exact verify, 262K; 82.5 tok/s code, 157.9 C8, 1,808 prefill) and Qwen3.8-Flash-Next on two DGX Sparks at TP=2 (./start.sh --model qwen3.8-flash-next; FP4-Local, native MTP, 262K; 115.4 tok/s code, 284.5 C8, 4,175 prefill). Unified Atlas engine, prefix cache, tool-call guard on by default. SparkModelBench (RigMark 1.3.0), low effort." width="100%">
+  <img src="docs/assets/banner.png" alt="SparkQwen 0.9.0: one repo, three models, switched with --model. Qwen4-35B-A3B on one DGX Spark (./start.sh --model qwen4; NVFP4, DFlash2, 1M native; 128.1 tok/s code, 309.8 C8, 5,440 prefill), Qwen3.8-Flash-Next on two DGX Sparks at TP=2 (./start.sh --model flash-next; FP4-Local, native MTP, 262K; 115.4 tok/s code, 284.5 C8, 4,175 prefill), and Qwen3.8-27B on one DGX Spark (./start.sh --model 27b; NVFP4-QAD, DFlash2, 262K; 82.5 tok/s code, 157.9 C8, 1,808 prefill). Atlas engine, prefix cache, tool-call guard on by default. SparkModelBench v2 (tok/s)." width="100%">
 </p>
 
 # SparkQwen

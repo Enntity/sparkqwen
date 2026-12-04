@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Compose the two-model SparkQwen cards from the 0.4.0 cards.
+"""Compose the three-model SparkQwen cards from the 0.4.0 cards.
 
     make_cards.py BASE_DIR FONT.ttf OUT_DIR
 
@@ -96,37 +96,41 @@ class Card:
         self.inked.append((x, y0, x + 2, y1))
 
 
-def lanes(card, x0, x1, y, k, ky, cmd=18):
-    """Two lanes between x0 and x1 from y down; k scales the type, ky the leading, cmd sizes the commands."""
-    mid = (x0 + x1) // 2
-    card.rule(mid - int(18 * k), y, y + int(160 * ky))
+def lanes(card, cols, y, sizes, ky):
+    """Three lanes placed at explicit column x-starts (with rules between them)."""
+    label_sz, name_sz, cmd_sz, detail_sz, detail_gap = sizes
     lane = [
-        (x0, ["ONE DGX SPARK", "TP=1"], "Qwen3.8-27B", "./start.sh --model qwen3.8-27b",
-         ["NVFP4-QAD", "DFlash2", "exact verify", "262K"]),
-        (mid + int(18 * k), ["TWO DGX SPARKS", "TP=2"], "Qwen3.8-Flash-Next", "./start.sh --model qwen3.8-flash-next",
+        (["ONE SPARK", "TP=1"], "Qwen4-35B-A3B", "./start.sh --model qwen4",
+         ["NVFP4", "DFlash2", "1M native"]),
+        (["TWO SPARKS", "TP=2"], "Qwen3.8-Flash-Next", "./start.sh --model flash-next",
          ["FP4-Local", "native MTP", "262K"]),
+        (["ONE SPARK", "TP=1"], "Qwen3.8-27B", "./start.sh --model 27b",
+         ["NVFP4-QAD", "DFlash2", "262K"]),
     ]
-    for x, label, name, command, detail in lane:
-        card.text((x, y), label, int(19 * k), PURPLE)
-        card.text((x, y + int(38 * ky)), [name], int(33 * k), YELLOW, glow=ORANGE)
-        card.text((x, y + int(95 * ky)), [command], int(cmd * k), WHITE)
-        card.text((x, y + int(138 * ky)), detail, int(15 * k), VIOLET, gap=int(11 * k))
+    rule_h = int(156 * ky)
+    for idx, ((x, rule_x), (label, name, command, detail)) in enumerate(zip(cols, lane)):
+        if rule_x is not None:
+            card.rule(rule_x, y, y + rule_h)
+        card.text((x, y), label, label_sz, PURPLE, gap=max(6, label_sz * 2 // 3))
+        card.text((x, y + int(36 * ky)), [name], name_sz, YELLOW, glow=ORANGE)
+        card.text((x, y + int(92 * ky)), [command], cmd_sz, WHITE)
+        card.text((x, y + int(134 * ky)), detail, detail_sz, VIOLET, gap=detail_gap)
 
 
 def banner(base, font, out):
     c = Card(base, font)
     c.clear_warm((1062, 60, 1540, 244), (1075, 70, 1480, 240))  # the version
-    c.clear((75, 244, 1345, 520))         # subtitle and metric columns
-    c.clear((150, 521, 1200, 700))        # supporting lines (icons stay)
+    c.clear((75, 244, 1510, 520))         # subtitle and three model columns
+    c.clear((150, 521, 1340, 700))        # supporting lines (icons stay)
     c.text((1100, 118), ["ONE REPO"], 30, ORANGE, glow=(255, 90, 30))
-    c.text((1100, 168), ["TWO MODELS"], 30, YELLOW, glow=ORANGE)
-    c.text((88, 258), ["Qwen3.8 on NVIDIA DGX Spark", "switch with --model"], 23, WHITE)
-    lanes(c, 100, 1500, 322, 1.0, 1.0)
-    for y, parts in ((537, ["Unified Atlas engine", "prefix cache", "tool guard"]),
-                     (580, ["Flash-Next: 115.4 code", "284.5 C8", "4,175 prefill"]),
-                     (624, ["27B (1 Spark): 82.5 code", "157.9 C8", "1,808 prefill"])):
+    c.text((1100, 168), ["THREE MODELS"], 30, YELLOW, glow=ORANGE)
+    c.text((88, 258), ["Qwen4 & Qwen3.8 on DGX Spark", "switch with --model"], 23, WHITE)
+    lanes(c, [(90, None), (498, 474), (1034, 1010)], 322, (16, 27, 15, 13, 9), 1.0)
+    for y, parts in ((537, ["Qwen4-35B-A3B (TP=1): 128.1 code", "309.8 C8", "5,440 prefill"]),
+                     (580, ["Flash-Next    (TP=2): 115.4 code", "284.5 C8", "4,175 prefill"]),
+                     (624, ["Qwen3.8-27B   (TP=1):  82.5 code", "157.9 C8", "1,808 prefill"])):
         c.text((172, y), parts, 19, WHITE, gap=14)
-    c.text((172, 668), ["0.8.0", "SparkModelBench (RigMark 1.3.0)", "4/4 Quality", "tok/s"], 14, DIM, gap=10)
+    c.text((172, 668), ["0.9.0", "Atlas engine", "prefix cache", "tool guard", "SparkModelBench v2", "tok/s"], 14, DIM, gap=10)
     c.stars(1)
     c.im.save(out, optimize=True)
 
@@ -138,17 +142,17 @@ def social(base, font, out):
     c.clear_warm((866, 268, 1160, 292))                         # the tunnel's edge
     c.clear_warm((1185, 250, 1202, 260))
     c.clear_warm((1160, 268, 1174, 280))
-    c.clear((70, 292, 1136, 585))         # subtitle and metric columns
-    c.clear((150, 596, 1050, 815))        # supporting lines (icons stay)
+    c.clear((70, 292, 1136, 585))         # subtitle and three model columns
+    c.clear((150, 596, 1045, 815))        # supporting lines (icons stay)
     c.text((888, 180), ["ONE REPO"], 22, ORANGE, glow=(255, 90, 30))
-    c.text((888, 218), ["TWO MODELS"], 22, YELLOW, glow=ORANGE)
-    c.text((82, 308), ["Qwen3.8 on NVIDIA DGX Spark", "switch with --model"], 19, WHITE)
-    lanes(c, 82, 1150, 384, 0.84, 1.08, cmd=16.7)  # the Flash-Next command stops short of the tunnel
-    for y, parts in ((618, ["Unified Atlas engine", "prefix cache", "tool guard"]),
-                     (668, ["Flash-Next: 115.4 code", "284.5 C8", "4,175 prefill"]),
-                     (718, ["27B (1 Spark): 82.5 code", "157.9 C8", "1,808 prefill"])):
-        c.text((170, y), parts, 16, WHITE, gap=11)
-    c.text((170, 770), ["0.8.0", "SparkModelBench", "RigMark 1.3.0", "4/4 Quality", "tok/s"], 12, DIM, gap=8)
+    c.text((888, 218), ["THREE MODELS"], 22, YELLOW, glow=ORANGE)
+    c.text((82, 308), ["Qwen4 & Qwen3.8 on DGX Spark", "switch with --model"], 19, WHITE)
+    lanes(c, [(78, None), (378, 360), (776, 758)], 384, (12, 20, 11, 10, 7), 1.08)
+    for y, parts in ((618, ["Qwen4-35B-A3B (TP=1): 128.1 code", "309.8 C8", "5,440 prefill"]),
+                     (668, ["Flash-Next    (TP=2): 115.4 code", "284.5 C8", "4,175 prefill"]),
+                     (718, ["Qwen3.8-27B   (TP=1):  82.5 code", "157.9 C8", "1,808 prefill"])):
+        c.text((170, y), parts, 15, WHITE, gap=10)
+    c.text((170, 770), ["0.9.0", "Atlas", "prefix cache", "tool guard", "SparkModelBench v2", "tok/s"], 12, DIM, gap=8)
     c.stars(2)
     c.im.save(out, optimize=True)
     c.im.save(Path(out).with_suffix(".jpg"), quality=90)

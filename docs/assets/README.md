@@ -5,11 +5,12 @@
 matching social card (1733 × 907); `social-preview.jpg` is its same-dimension
 JPEG export, below 1 MB.
 
-The cards show the two models SparkQwen serves and how to pick one:
-Qwen3.8-27B on one DGX Spark (`./start.sh --model qwen3.8-27b`; NVFP4-QAD,
-DFlash2 with exact verify, 262,144-token requests) and Qwen3.8-Flash-Next on two
-DGX Sparks at TP=2 (`./start.sh --model qwen3.8-flash-next`, the default;
-FP4-Local, native MTP, up to 262,144-token requests by profile).
+The cards show the three models SparkQwen serves and how to pick one:
+Qwen4-35B-A3B on one DGX Spark (`./start.sh --model qwen4`; NVFP4 experts,
+DFlash2, 1M native context), Qwen3.8-Flash-Next on two DGX Sparks at TP=2
+(`./start.sh --model flash-next`, the default; FP4-Local, native MTP, up to
+262,144-token requests by profile), and Qwen3.8-27B on one DGX Spark
+(`./start.sh --model 27b`; NVFP4-QAD, DFlash2, 262,144-token requests).
 
 They were composed by [`make_cards.py`](make_cards.py) from the 0.4.0 cards
 (this directory at commit `a0d38a3`), which the built-in image generation tool
@@ -23,22 +24,24 @@ shipped here):
 python3 docs/assets/make_cards.py OLD_CARDS_DIR PressStart2P-Regular.ttf docs/assets
 ```
 
-Both cards were visually checked after re-rendering on 2026-12-02 for **0.8.0**
-with unified-engine SparkModelBench figures (RigMark 1.3.0, low effort, 2,200 MHz
-GPU clock cap, both models passing 4/4 RigMark Quality):
+Both cards were visually checked after re-rendering on 2026-12-04 for **0.9.0**
+with SparkModelBench v2 figures (RigMark 1.3.0, low effort, temperature 0):
 
+- **Qwen4-35B-A3B (TP=1, `qwen4`, Spark):** code **128.1 tok/s** (median of 5),
+  C8 capped concurrency **309.8 tok/s** aggregate (median of 3), cold 32K
+  prefill **5,440 tok/s** (8K 5,335 tok/s, median of 3).
 - **Flash-Next (TP=2, `8x262k`, Spark):** code **115.4 tok/s** (median of 5),
-  C8 capped concurrency **284.5 tok/s** aggregate (median of 3), cold 32K prefill
-  **4,175 tok/s** (8K 4,155 tok/s, median of 3).
-- **Qwen3.8-27B (TP=1, `27b-max`):** code **82.5 tok/s** (median of 5), C8 capped
-  concurrency **157.9 tok/s** aggregate (median of 3), cold 8K prefill
+  C8 capped concurrency **284.5 tok/s** aggregate (median of 3), cold 32K
+  prefill **4,175 tok/s** (8K 4,155 tok/s, median of 3).
+- **Qwen3.8-27B (TP=1, `27b-max`):** code **82.5 tok/s** (median of 5), C8
+  capped concurrency **157.9 tok/s** aggregate (median of 3), cold 8K prefill
   **1,808 tok/s** (median of 3).
 
 All repetitions, prefill depths, staggered C4 runs, quality receipts and limits
-are in [results/2026-12-01-release-0.8.0](../../results/2026-12-01-release-0.8.0/RESULT.md).
+are in [results/2026-12-04-qwen4-35b-a3b](../../results/2026-12-04-qwen4-35b-a3b/RESULT.md)
+and [results/2026-12-01-release-0.8.0](../../results/2026-12-01-release-0.8.0/RESULT.md).
 
-"Exact verify" is on the 27B lane and means text byte-identical to serial decode.
-The guard line describes the default-on pattern filter, not protection from all
-exfiltration. See [coverage and limits](../TOOL-GUARD.md).
+The tool-guard label describes the default-on pattern filter, not protection
+from all exfiltration. See [coverage and limits](../TOOL-GUARD.md).
 
 Committing these files does not itself update GitHub's saved social preview.
