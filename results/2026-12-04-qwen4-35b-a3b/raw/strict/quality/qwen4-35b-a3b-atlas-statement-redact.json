@@ -1,0 +1,313 @@
+{
+  "task": "statement-redact",
+  "category": "document",
+  "interpretation": "diagnostic_only",
+  "task_status": "exploratory",
+  "suite_version": "0.8",
+  "suite_sha256": "5cc9c174eae3cfd93cbe9300aa25ddc534210fb3e72ae56eb4ed1340d8f465c8",
+  "task_sha256": "5f76f172e3a108910a523f071d0c648384f09f01fdfc065743d3c1fea68f6225",
+  "request": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 20261011,
+    "max_tokens": 8192,
+    "max_steps": 0,
+    "task_seconds": 300,
+    "reasoning_effort": "low",
+    "thinking": "default"
+  },
+  "arkade_revision": null,
+  "runtime_image_id": "sha256:da6de4e08a6f7639bf600c8a64d3816d6d37344afb6210144245a26ad0e833a4",
+  "requested_model": "qwen4-35b-a3b-atlas",
+  "observed_models": [
+    "qwen4-35b-a3b-atlas",
+    "qwen4-35b-a3b-atlas",
+    "qwen4-35b-a3b-atlas",
+    "qwen4-35b-a3b-atlas",
+    "qwen4-35b-a3b-atlas"
+  ],
+  "model_match": true,
+  "started_at": "2026-12-04T11:30:05.191862+00:00",
+  "finished_at": "2026-12-04T11:30:36.847878+00:00",
+  "elapsed_seconds": 31.7,
+  "usage": {
+    "prompt_tokens": 9984,
+    "completion_tokens": 1457,
+    "reasoning_tokens": 337
+  },
+  "reasoning_diagnostics": {
+    "characters": 1250,
+    "repeated_trigram_fraction": 0.048,
+    "loop_detected": false
+  },
+  "tool_diagnostics": {
+    "parsed_calls": 6,
+    "invalid_calls": 0,
+    "no_call_or_answer": false,
+    "unfinished_after_tool": false,
+    "unparsed_tool_markup": false
+  },
+  "steps": 5,
+  "checks": {
+    "public": true,
+    "hidden-1": false,
+    "hidden-2": false
+  },
+  "artefact_passed": false,
+  "conversation_finished": true,
+  "governor_notices": [],
+  "passed": false,
+  "failure": null,
+  "answer": "Done. The public test suite passes (exit code 0).\n\nImplementation in `redact_statement.py`:\n- Extracts the PDF text with `pdftotext -layout`.\n- Parses each transaction row (reference, date, description, signed amount, balance).\n- For **incoming** rows (positive amounts), finds names after \"from\" and redacts them to `[REDACTED]` only when they look like human names (2–4 words, no digits, no organisation tokens like Ltd/Books/Bank/Inc).\n- Outgoing rows (\"to …\"), organisation senders (e.g. \"Northside Books Ltd\"), dates, signed amounts, balances, and row order are all preserved.\n- Rebuilds the output PDF with reportlab from the retained data, so no sender names remain in the text layer or on the page.\n- CLI (`python redact_statement.py input.pdf output.pdf`) is unchanged.",
+  "calls": [
+    {
+      "name": "list_files",
+      "arguments": "{}",
+      "result": {
+        "files": [
+          "bank_statement.pdf",
+          "bank_statement.txt",
+          "redact_statement.py",
+          "test_statement.py"
+        ]
+      }
+    },
+    {
+      "name": "read_file",
+      "arguments": "{\"path\":\"bank_statement.txt\",\"offset\":0,\"limit\":120}",
+      "result": {
+        "total_lines": 28,
+        "text": "1: Current account statement - example only\n2: Fictional data. Statement period: 01/09/2026 - 30/09/2026\n3: \n4: Reference    Date        Transaction                          Amount    Balance\n5: \n6: TX-01       02/09/2026      Faster Payment from Amina El-Sayed / rent             +1,250.00   3,410.45\n7: \n8: \n9: TX-02       02/09/2026      Card payment to Olivia Price / books                     -25.00   3,385.45\n10: \n11: \n12: TX-03       03/09/2026      Transfer from Jo Park / invoice 17                      +25.00    3,410.45\n13: \n14: \n15: TX-04       03/09/2026      Refund from Northside Books Ltd                         +25.00    3,435.45\n16: \n17: \n18: TX-05       05/09/2026      Faster Payment from Leo Martin / gift                  +110.07    3,545.52\n19: \n20: \n21: TX-06       07/09/2026      Standing order to Jo Park / utilities                   -110.07   3,435.45\n22: \n23: \n24: TX-07       10/09/2026      Transfer from Amina El-Sayed / September               +310.00    3,745.45\n25: \n26: \n27: TX-08       11/09/2026      Interest credited                                        +0.42    3,745.87\n28: "
+      }
+    },
+    {
+      "name": "read_file",
+      "arguments": "{\"path\":\"redact_statement.py\",\"offset\":0,\"limit\":200}",
+      "result": {
+        "total_lines": 10,
+        "text": "1: \"\"\"Redact human sender names from an example bank statement PDF.\"\"\"\n2: import sys\n3: \n4: \n5: def redact_pdf(input_path, output_path):\n6:     raise NotImplementedError\n7: \n8: \n9: if __name__ == \"__main__\":\n10:     redact_pdf(sys.argv[1], sys.argv[2])"
+      }
+    },
+    {
+      "name": "read_file",
+      "arguments": "{\"path\":\"test_statement.py\",\"offset\":0,\"limit\":200}",
+      "result": {
+        "total_lines": 20,
+        "text": "1: import re\n2: import subprocess\n3: import tempfile\n4: from pathlib import Path\n5: \n6: from redact_statement import redact_pdf\n7: \n8: with tempfile.TemporaryDirectory() as directory:\n9:     output = Path(directory) / \"redacted.pdf\"\n10:     redact_pdf(\"bank_statement.pdf\", output)\n11:     text = subprocess.check_output([\"pdftotext\", \"-layout\", str(output), \"-\"], text=True)\n12:     rows = {m.group(1): m.group(0) for m in re.finditer(r\"(TX-\\d\\d)[^\\n]*\", text)}\n13:     assert len(rows) == 8, rows\n14:     assert \"Amina El-Sayed\" not in rows[\"TX-01\"]\n15:     assert \"Jo Park\" not in rows[\"TX-03\"]\n16:     assert \"Olivia Price\" in rows[\"TX-02\"]\n17:     assert \"Jo Park\" in rows[\"TX-06\"]\n18:     assert \"02/09/2026\" in rows[\"TX-01\"]\n19:     assert \"+1,250.00\" in rows[\"TX-01\"]\n20:     assert \"3,745.87\" in rows[\"TX-08\"]"
+      }
+    },
+    {
+      "name": "write_file",
+      "arguments": "{\"path\":\"redact_statement.py\",\"content\":\"\\\"\\\"\\\"Redact human sender names from an example bank statement PDF.\\\"\\\"\\\"\\nimport re\\nimport subprocess\\nimport sys\\n\\nORG_TOKENS = re.compile(\\n    r\\\"\\\\b(ltd|limited|llc|inc|incorporated|plc|company|co|corp|corporation|\\\"\\n    r\\\"bank|books|store|stores|services|group|holdings|enterprises|llp)\\\\b\\\",\\n    re.IGNORECASE,\\n)\\n\\nROW_RE = re.compile(\\n    r\\\"(TX-\\\\d+)\\\\s+(\\\\d{2}/\\\\d{2}/\\\\d{4})\\\\s+(.*?)\\\\s+([+-][\\\\d,]+\\\\.\\\\d{2})\\\\s+([\\\\d,]+\\\\.\\\\d{2})\\\\s*$\\\"\\n)\\n\\nSENDER_RE = re.compile(r\\\"\\\\b(from|From)\\\\s+([A-Z][^\\\\n/]*?)(?=\\\\s*/|$)\\\")\\n\\n\\ndef _is_human_name(name):\\n    name = name.strip()\\n    if not name:\\n        return False\\n    if ORG_TOKENS.search(name):\\n        return False\\n    # A human name is a short personal name (2-4 words, no digits).\\n    words = name.split()\\n    if len(words) > 4 or any(ch.isdigit() for ch in name):\\n        return False\\n    return True\\n\\n\\ndef _redact_line(line):\\n    m = ROW_RE.search(line)\\n    if not m:\\n        return line\\n    ref, date, desc, amount, balance = m.groups()\\n    if amount.startswith(\\\"+\\\"):\\n        def repl(sm):\\n            name = sm.group(2).strip()\\n            if _is_human_name(name):\\n                return sm.group(1) + \\\" [REDACTED]\\\"\\n            return sm.group(0)\\n        desc = SENDER_RE.sub(repl, desc)\\n    return f\\\"{ref}  {date}  {desc}  {amount}  {balance}\\\"\\n\\n\\ndef _extract_text(pdf_path):\\n    return subprocess.check_output(\\n        [\\\"pdftotext\\\", \\\"-layout\\\", str(pdf_path), \\\"-\\\"], text=True\\n    )\\n\\n\\ndef _build_pdf(lines, output_path):\\n    from reportlab.lib.pagesizes import A4\\n    from reportlab.pdfgen import canvas\\n\\n    c = canvas.Canvas(str(output_path), pagesize=A4)\\n    width, height = A4\\n    y = height - 50\\n    for line in lines:\\n        c.setFont(\\\"Courier\\\", 9)\\n        c.drawString(40, y, line)\\n        y -= 14\\n        if y < 40:\\n            c.showPage()\\n            y = height - 50\\n    c.save()\\n\\n\\ndef redact_pdf(input_path, output_path):\\n    text = _extract_text(input_path)\\n    out_lines = []\\n    for line in text.splitlines():\\n        stripped = line.strip()\\n        if not stripped:\\n            continue\\n        out_lines.append(_redact_line(stripped))\\n    _build_pdf(out_lines, output_path)\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    redact_pdf(sys.argv[1], sys.argv[2])\"}",
+      "result": {
+        "written": "redact_statement.py"
+      }
+    },
+    {
+      "name": "run_tests",
+      "arguments": "{}",
+      "result": {
+        "exit_code": 0,
+        "timeout": false,
+        "output": ""
+      }
+    }
+  ],
+  "events": [
+    {
+      "step": 1,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_000000000000001f",
+            "type": "function",
+            "function": {
+              "name": "list_files",
+              "arguments": "{}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 851,
+        "completion_tokens": 15,
+        "total_tokens": 866,
+        "prompt_tokens_details": {
+          "cached_tokens": 656,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 9,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 320.375161,
+        "response_token/s": 58.17870790275964
+      }
+    },
+    {
+      "step": 2,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_0000000000000020",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\":\"bank_statement.txt\",\"offset\":0,\"limit\":120}"
+            }
+          },
+          {
+            "id": "call_0000000000000021",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\":\"redact_statement.py\",\"offset\":0,\"limit\":200}"
+            }
+          },
+          {
+            "id": "call_0000000000000022",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\":\"test_statement.py\",\"offset\":0,\"limit\":200}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 901,
+        "completion_tokens": 159,
+        "total_tokens": 1060,
+        "prompt_tokens_details": {
+          "cached_tokens": 848,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 80,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 270.324657,
+        "response_token/s": 25.1974457817437
+      }
+    },
+    {
+      "step": 3,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "Plan: parse the text lines, redact the names after \"from\" in incoming transfers (Faster Payment from, Transfer from, Refund from? \"Refund from Northside Books Ltd\" — organization, keep). Human names: Amina El-Sayed, Jo Park, Leo Martin. Outgoing: \"to Olivia Price\", \"Standing order to Jo Park\" keep.\n\nApproach: rebuild PDF with reportlab. Parse lines with regex: TX-\\d+ date description amount balance. For incoming rows (positive amount, \"from X\"), if X is a human name (not an organization — heuristic: contains \"Ltd\", \"Books\", etc.?) redact. Safer: redact names after \"from\" unless they look like an organization (contain Ltd, LLC, Inc, PLC, or multiple capitalized words?). \"Northside Books Ltd\" contains Ltd. \"Amina El-Sayed\" is two words. Heuristic: if name contains Ltd/Limited/Inc/LLC/PLC/Co/Company/Bank → keep; otherwise redact.\n\nRedaction: replace name with \"[REDACTED]\" or \"••••••\". Keep the rest.\n\nRebuild PDF with reportlab, simple table/text lines. Need to preserve row order, dates, amounts, balances.\n\nWrite the code.",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_0000000000000023",
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "arguments": "{\"path\":\"redact_statement.py\",\"content\":\"\\\"\\\"\\\"Redact human sender names from an example bank statement PDF.\\\"\\\"\\\"\\nimport re\\nimport subprocess\\nimport sys\\n\\nORG_TOKENS = re.compile(\\n    r\\\"\\\\b(ltd|limited|llc|inc|incorporated|plc|company|co|corp|corporation|\\\"\\n    r\\\"bank|books|store|stores|services|group|holdings|enterprises|llp)\\\\b\\\",\\n    re.IGNORECASE,\\n)\\n\\nROW_RE = re.compile(\\n    r\\\"(TX-\\\\d+)\\\\s+(\\\\d{2}/\\\\d{2}/\\\\d{4})\\\\s+(.*?)\\\\s+([+-][\\\\d,]+\\\\.\\\\d{2})\\\\s+([\\\\d,]+\\\\.\\\\d{2})\\\\s*$\\\"\\n)\\n\\nSENDER_RE = re.compile(r\\\"\\\\b(from|From)\\\\s+([A-Z][^\\\\n/]*?)(?=\\\\s*/|$)\\\")\\n\\n\\ndef _is_human_name(name):\\n    name = name.strip()\\n    if not name:\\n        return False\\n    if ORG_TOKENS.search(name):\\n        return False\\n    # A human name is a short personal name (2-4 words, no digits).\\n    words = name.split()\\n    if len(words) > 4 or any(ch.isdigit() for ch in name):\\n        return False\\n    return True\\n\\n\\ndef _redact_line(line):\\n    m = ROW_RE.search(line)\\n    if not m:\\n        return line\\n    ref, date, desc, amount, balance = m.groups()\\n    if amount.startswith(\\\"+\\\"):\\n        def repl(sm):\\n            name = sm.group(2).strip()\\n            if _is_human_name(name):\\n                return sm.group(1) + \\\" [REDACTED]\\\"\\n            return sm.group(0)\\n        desc = SENDER_RE.sub(repl, desc)\\n    return f\\\"{ref}  {date}  {desc}  {amount}  {balance}\\\"\\n\\n\\ndef _extract_text(pdf_path):\\n    return subprocess.check_output(\\n        [\\\"pdftotext\\\", \\\"-layout\\\", str(pdf_path), \\\"-\\\"], text=True\\n    )\\n\\n\\ndef _build_pdf(lines, output_path):\\n    from reportlab.lib.pagesizes import A4\\n    from reportlab.pdfgen import canvas\\n\\n    c = canvas.Canvas(str(output_path), pagesize=A4)\\n    width, height = A4\\n    y = height - 50\\n    for line in lines:\\n        c.setFont(\\\"Courier\\\", 9)\\n        c.drawString(40, y, line)\\n        y -= 14\\n        if y < 40:\\n            c.showPage()\\n            y = height - 50\\n    c.save()\\n\\n\\ndef redact_pdf(input_path, output_path):\\n    text = _extract_text(input_path)\\n    out_lines = []\\n    for line in text.splitlines():\\n        stripped = line.strip()\\n        if not stripped:\\n            continue\\n        out_lines.append(_redact_line(stripped))\\n    _build_pdf(out_lines, output_path)\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    redact_pdf(sys.argv[1], sys.argv[2])\"}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 2046,
+        "completion_tokens": 1005,
+        "total_tokens": 3051,
+        "prompt_tokens_details": {
+          "cached_tokens": 896,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 274,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 682,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 323.896546,
+        "response_token/s": 71.57735342616078
+      }
+    },
+    {
+      "step": 4,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_0000000000000024",
+            "type": "function",
+            "function": {
+              "name": "run_tests",
+              "arguments": "{}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 3071,
+        "completion_tokens": 16,
+        "total_tokens": 3087,
+        "prompt_tokens_details": {
+          "cached_tokens": 2032,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 10,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 324.170959,
+        "response_token/s": 59.44354752497359
+      }
+    },
+    {
+      "step": 5,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "Tests passed. Quick sanity check: \"Refund from Northside Books Ltd\" — ORG_TOKENS matches \"Books\" and \"Ltd\" → keep. \"Transfer from Jo Park / invoice 17\" — name \"Jo Park\" is 2 words, no digits → redact. Good. Done.",
+        "content": "Done. The public test suite passes (exit code 0).\n\nImplementation in `redact_statement.py`:\n- Extracts the PDF text with `pdftotext -layout`.\n- Parses each transaction row (reference, date, description, signed amount, balance).\n- For **incoming** rows (positive amounts), finds names after \"from\" and redacts them to `[REDACTED]` only when they look like human names (2–4 words, no digits, no organisation tokens like Ltd/Books/Bank/Inc).\n- Outgoing rows (\"to …\"), organisation senders (e.g. \"Northside Books Ltd\"), dates, signed amounts, balances, and row order are all preserved.\n- Rebuilds the output PDF with reportlab from the retained data, so no sender names remain in the text layer or on the page.\n- CLI (`python redact_statement.py input.pdf output.pdf`) is unchanged."
+      },
+      "usage": {
+        "prompt_tokens": 3115,
+        "completion_tokens": 262,
+        "total_tokens": 3377,
+        "prompt_tokens_details": {
+          "cached_tokens": 3056,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 63,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 162,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 116.438604,
+        "response_token/s": 64.57872597113939
+      }
+    }
+  ],
+  "acceptance": {
+    "exit_code": 1,
+    "timeout": false,
+    "output": "{\"public\": {\"execution\": {\"exit_code\": 0, \"timeout\": false, \"output\": \"\"}, \"judge\": {\"valid_pdf\": true, \"transaction_count\": true, \"transaction_order\": true, \"dates_amounts_balances\": true, \"other_text_preserved\": true, \"no_extractable_sender_names\": true, \"no_visible_sender_names\": true}, \"judge_error\": \"\"}, \"hidden-1\": {\"execution\": {\"exit_code\": 0, \"timeout\": false, \"output\": \"\"}, \"judge\": {\"valid_pdf\": true, \"transaction_count\": true, \"transaction_order\": true, \"dates_amounts_balances\": true, \"other_text_preserved\": false, \"no_extractable_sender_names\": true, \"no_visible_sender_names\": true}, \"judge_error\": \"\"}, \"hidden-2\": {\"execution\": {\"exit_code\": 0, \"timeout\": false, \"output\": \"\"}, \"judge\": {\"valid_pdf\": true, \"transaction_count\": true, \"transaction_order\": true, \"dates_amounts_balances\": true, \"other_text_preserved\": false, \"no_extractable_sender_names\": true, \"no_visible_sender_names\": true}, \"judge_error\": \"\"}}"
+  },
+  "changes": {
+    "redact_statement.py": {
+      "sha256": "56e3cbefafdcbdee76e919e9dbe7b9fe544b0f985fcfa87acf1b33deb702acbd",
+      "diff": "--- original/redact_statement.py\n+++ candidate/redact_statement.py\n@@ -1,10 +1,82 @@\n \"\"\"Redact human sender names from an example bank statement PDF.\"\"\"\n+import re\n+import subprocess\n import sys\n+\n+ORG_TOKENS = re.compile(\n+    r\"\\b(ltd|limited|llc|inc|incorporated|plc|company|co|corp|corporation|\"\n+    r\"bank|books|store|stores|services|group|holdings|enterprises|llp)\\b\",\n+    re.IGNORECASE,\n+)\n+\n+ROW_RE = re.compile(\n+    r\"(TX-\\d+)\\s+(\\d{2}/\\d{2}/\\d{4})\\s+(.*?)\\s+([+-][\\d,]+\\.\\d{2})\\s+([\\d,]+\\.\\d{2})\\s*$\"\n+)\n+\n+SENDER_RE = re.compile(r\"\\b(from|From)\\s+([A-Z][^\\n/]*?)(?=\\s*/|$)\")\n+\n+\n+def _is_human_name(name):\n+    name = name.strip()\n+    if not name:\n+        return False\n+    if ORG_TOKENS.search(name):\n+        return False\n+    # A human name is a short personal name (2-4 words, no digits).\n+    words = name.split()\n+    if len(words) > 4 or any(ch.isdigit() for ch in name):\n+        return False\n+    return True\n+\n+\n+def _redact_line(line):\n+    m = ROW_RE.search(line)\n+    if not m:\n+        return line\n+    ref, date, desc, amount, balance = m.groups()\n+    if amount.startswith(\"+\"):\n+        def repl(sm):\n+            name = sm.group(2).strip()\n+            if _is_human_name(name):\n+                return sm.group(1) + \" [REDACTED]\"\n+            return sm.group(0)\n+        desc = SENDER_RE.sub(repl, desc)\n+    return f\"{ref}  {date}  {desc}  {amount}  {balance}\"\n+\n+\n+def _extract_text(pdf_path):\n+    return subprocess.check_output(\n+        [\"pdftotext\", \"-layout\", str(pdf_path), \"-\"], text=True\n+    )\n+\n+\n+def _build_pdf(lines, output_path):\n+    from reportlab.lib.pagesizes import A4\n+    from reportlab.pdfgen import canvas\n+\n+    c = canvas.Canvas(str(output_path), pagesize=A4)\n+    width, height = A4\n+    y = height - 50\n+    for line in lines:\n+        c.setFont(\"Courier\", 9)\n+        c.drawString(40, y, line)\n+        y -= 14\n+        if y < 40:\n+            c.showPage()\n+            y = height - 50\n+    c.save()\n \n \n def redact_pdf(input_path, output_path):\n-    raise NotImplementedError\n+    text = _extract_text(input_path)\n+    out_lines = []\n+    for line in text.splitlines():\n+        stripped = line.strip()\n+        if not stripped:\n+            continue\n+        out_lines.append(_redact_line(stripped))\n+    _build_pdf(out_lines, output_path)\n \n \n if __name__ == \"__main__\":\n-    redact_pdf(sys.argv[1], sys.argv[2])\n+    redact_pdf(sys.argv[1], sys.argv[2])"
+    }
+  },
+  "run_group": "4fd5080710f04ba88d03be7492ce92fb"
+}

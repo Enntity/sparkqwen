@@ -190,6 +190,7 @@ def tool_guard_args(environ, profile_args):
 
 
 SINGLE_MODEL = 'qwen3.8-27b'
+QWEN4_MODEL = 'qwen4-35b-a3b'
 
 
 def _flag_values(args, flag):
@@ -289,9 +290,77 @@ def launch_single(environ, profile):
     return argv, env
 
 
+def launch_qwen4(environ, profile):
+    """Qwen4-35B-A3B on one Spark: one engine process, DFlash2, strict/spark modes."""
+    args = list(profile['server_argv'])
+    if _flag_values(args, '--kernel-target') != [QWEN4_MODEL]:
+        raise ValueError(f'the qwen4 profile requires --kernel-target={QWEN4_MODEL}')
+    for flag in ('--world-size', '--tp-size', '--ep-size', '--rank', '--master-addr'):
+        if _flag_values(args, flag):
+            raise ValueError(f'the qwen4 profile runs on one Spark; {flag} is not allowed')
+    if _flag_values(args, '--kv-cache-dtype') != ['bf16']:
+        raise ValueError('the qwen4 profile requires --kv-cache-dtype=bf16')
+    if '--dflash' not in args or _flag_values(args, '--draft-model') != ['${draft}'] or \
+            not re.fullmatch(r'[1-9][0-9]*', (_flag_values(args, '--dflash-gamma') or [''])[0] or ''):
+        raise ValueError('the qwen4 profile requires --dflash, --draft-model=${draft} and a positive --dflash-gamma')
+    for flag in ('--attn-proj-dtype', '--lm-head-dtype'):
+        if _flag_values(args, flag):
+            raise ValueError(f'configure qwen4 precision with SPARKQWEN_MODE, not {flag} in the profile')
+    for key in ('ATLAS_QWEN4EXP_BF16_TO_MXFP8', 'ATLAS_QWEN4EXP_FP8_GDN',
+                'ATLAS_QWEN4EXP_MXFP8_DECODE', 'ATLAS_QWEN4EXP_MXFP8_SHARED',
+                'ATLAS_QWEN4EXP_PREFILL_W8A8'):
+        if key in profile.get('environment', {}):
+            raise ValueError(f'configure qwen4 precision with SPARKQWEN_MODE, not {key} in the profile')
+    mode = environ.get('SPARKQWEN_MODE', 'spark')
+    if mode not in ('strict', 'spark'):
+        raise ValueError('SPARKQWEN_MODE must be strict or spark')
+    paths = {}
+    for key, default in (('MODEL_PATH', '/models/checkpoint'), ('DRAFT_PATH', None)):
+        path = environ.get(key, default) or ''
+        if not Path(path).is_absolute() or any(c in path for c in '\r\n\0'):
+            raise ValueError(f'{key} must be an absolute path')
+        paths[key] = path
+    env = _engine_env(environ, profile)
+    env['SPARKQWEN_MODE'] = mode
+    env['ATLAS_QWEN4EXP_FP8_GDN'] = '0'
+    if mode == 'spark':
+        env['ATLAS_QWEN4EXP_BF16_TO_MXFP8'] = '1'
+        env['ATLAS_QWEN4EXP_MXFP8_DECODE'] = '1'
+        env['ATLAS_QWEN4EXP_MXFP8_SHARED'] = '1'
+        env['ATLAS_QWEN4EXP_PREFILL_W8A8'] = '1'
+    else:
+        env['ATLAS_QWEN4EXP_BF16_TO_MXFP8'] = '0'
+        env['ATLAS_QWEN4EXP_MXFP8_DECODE'] = '0'
+        env['ATLAS_QWEN4EXP_MXFP8_SHARED'] = '0'
+        env['ATLAS_QWEN4EXP_PREFILL_W8A8'] = '0'
+    env.update(disk_prefix_cache(environ.get('SPARKQWEN_PREFIX_CACHE_GB', ''), f'qwen4-{mode}'))
+    args = _memory_share(environ, [str(a).replace('${model}', paths['MODEL_PATH'])
+                                   .replace('${draft}', paths['DRAFT_PATH']) for a in args], low=4)
+    if mode == 'strict':
+        args.append('--attn-proj-dtype=bf16')
+    else:
+        args.append('--lm-head-dtype=fp8')
+    name = environ.get('SERVED_MODEL_NAME', 'qwen4-35b-a3b-atlas')
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._/-]{0,127}', name):
+        raise ValueError('Invalid SERVED_MODEL_NAME')
+    args += ['--bind=127.0.0.1', '--port=8893', f'--model-name={name}']
+    args += tool_guard_args(environ, args)
+    argv = ['/usr/local/bin/spark', *args]
+    carveout = environ.get('SPARKQWEN_DISPLAY_CARVEOUT',
+                           '1' if profile.get('display_carveout', False) else '0')
+    if carveout not in ('0', '1'):
+        raise ValueError('SPARKQWEN_DISPLAY_CARVEOUT must be 0 or 1')
+    if carveout == '1':
+        argv = [argv[0], 'display-carveout',
+                '--lock=/run/lock/sparkglm/display-carveout.lock', '--', *argv]
+    return argv, env
+
+
 def launch(environ, profile):
     if profile.get('model') == SINGLE_MODEL:
         return launch_single(environ, profile)
+    if profile.get('model') == QWEN4_MODEL:
+        return launch_qwen4(environ, profile)
     mode, precision, args = serving_mode(environ, profile)
     rank = environ.get('NODE_RANK', '')
     if rank not in ('0', '1'):

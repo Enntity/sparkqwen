@@ -1,6 +1,7 @@
 # Results
 
 Latest comparative reports:
+- [Qwen4-35B-A3B on one DGX Spark (SparkQwen 0.9.0, Spark & Strict), 2026-12-04](2026-12-04-qwen4-35b-a3b/RESULT.md)
 - [SparkModelBench v2 quality, recall & fidelity backfill (Flash-Next & 27B), 2026-12-02](2026-12-02-sparkmodelbench-v2/RESULT.md)
 - [SparkQwen 0.8.0 serving release & head-to-head receipts, 2026-12-01](2026-12-01-release-0.8.0/RESULT.md)
 

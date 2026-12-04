@@ -30,7 +30,7 @@ COPY engine/jinja-templates/ jinja-templates/
 COPY engine/tests/fixtures/ tests/fixtures/
 # The build-time tests compile every atlas-core test module, which include_str! these.
 COPY engine/test_data/ test_data/
-# The kernel target: qwen3.8-flash-next (the pair) or qwen3.8-27b (one Spark).
+# The kernel target: qwen3.8-flash-next (the pair), qwen3.8-27b or qwen4-35b-a3b (one Spark).
 ARG ATLAS_TARGET_MODEL=qwen3.8-flash-next
 ENV ATLAS_TARGET_HW=gb10 ATLAS_TARGET_MODEL=$ATLAS_TARGET_MODEL ATLAS_TARGET_QUANT=nvfp4
 # One cargo target directory per kernel target inside the shared cache mount,
@@ -99,7 +99,7 @@ COPY --from=builder /opt/cutlass/LICENSE.txt /opt/atlas/notices/CUTLASS-LICENSE.
 COPY --from=builder /build/dist/notices-rust/ /opt/atlas/notices/rust/
 COPY install/serve.py install/release.json /opt/atlas/
 COPY install/profiles/ /opt/atlas/profiles/
-# The variant's engine pin (build.sh passes atlas-source.json or atlas-source-27b.json).
+# The variant's engine pin (build.sh passes atlas-source.json, atlas-source-27b.json or atlas-source-qwen4.json).
 ARG ENGINE_PIN=atlas-source.json
 COPY install/$ENGINE_PIN /opt/atlas/source-manifest.json
 COPY install/checkpoint.json /opt/atlas/checkpoint.json

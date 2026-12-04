@@ -1,0 +1,20 @@
+{
+  "schema": "sparkqwen.checkpoint/v1",
+  "repository": "RadixArk/Qwen4-35B-A3B-NVFP4",
+  "revision": "7d83fac3c8f038eebf69d6373e332853fb5001a7",
+  "size_gib": 43.7,
+  "format": "ModelOpt MIXED_PRECISION experts-only NVFP4 W4A4 + native FP8 E4M3 PLE n-gram table (F32 per-tensor scale): all 256 routed experts across 40 layers ship NVFP4 with static ModelOpt input_scales (30,720/30,720 present); 30 Gated DeltaNet layers, 10 full-attention QSA layers, shared experts, mHC highway, and lm_head ship BF16.",
+  "why": "RadixArk's experts-only ModelOpt NVFP4 build of Qwen/Qwen4-35B-A3B (35B total, 3B active, 40 layers: 30 GDN + 10 full QSA, 4-stream low-rank mHC rank 256, PLE n-gram at layer 2, 1M context, Apache-2.0). Ships every routed expert's static input_scale for native SM120 W4A4 CUTLASS MoE prefill and pairs directly with RadixArk/Qwen4-35B-A3B-Dflash2.",
+  "served_model_name": "qwen4-35b-a3b-atlas",
+  "base_model": "Qwen/Qwen4-35B-A3B",
+  "license": "apache-2.0",
+  "draft": {
+    "repository": "RadixArk/Qwen4-35B-A3B-Dflash2",
+    "revision": "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7",
+    "size_gib": 0.74,
+    "gamma": 8,
+    "window_size": 2048,
+    "why": "RadixArk's 5-layer causal GQA DFlash2 block drafter trained directly against RadixArk/Qwen4-35B-A3B-NVFP4 (gamma 8, sliding window 2048, target layers [19, 23, 27, 31, 35], bilinear selector rank 256 / top-k 16). Atlas verifies every proposed block against the target model with exact row-invariant verify kernels.",
+    "license": "apache-2.0"
+  }
+}

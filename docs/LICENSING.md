@@ -103,3 +103,12 @@ in [arXiv 2609.36173](https://arxiv.org/abs/2609.36173) (Zhang et al.,
 The packed PLE table the engine writes to `~/.cache/atlas-ple` is derived from
 the checkpoint's weights; it stays on your Sparks and falls under the same
 terms.
+
+The single-Spark Qwen4-35B-A3B variant (`--model qwen4-35b-a3b`) downloads
+[`RadixArk/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
+at commit `7d83fac3c8f0` (experts-only ModelOpt NVFP4 quantization of
+[`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B)) and its
+DFlash2 drafter
+[`RadixArk/Qwen4-35B-A3B-Dflash2`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)
+at commit `cb9d9b218715`. Both are published by RadixArk under the Apache
+License 2.0.

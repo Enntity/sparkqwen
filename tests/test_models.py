@@ -20,6 +20,9 @@ class Models(unittest.TestCase):
             single = root/'install/start-27b.sh'
             single.write_text('#!/bin/sh\necho "single SPARKQWEN_MODEL=$SPARKQWEN_MODEL CHECKPOINT=$CHECKPOINT args=$*"\n')
             single.chmod(0o755)
+            qwen4 = root/'install/start-qwen4.sh'
+            qwen4.write_text('#!/bin/sh\necho "qwen4 SPARKQWEN_MODEL=$SPARKQWEN_MODEL args=$*"\n')
+            qwen4.chmod(0o755)
             (root/'.env').write_text(env_text)
             env = {k: v for k, v in os.environ.items() if k not in ('WORKER', 'SPARKQWEN_MODEL', 'CHECKPOINT')}
             return subprocess.run(['bash', str(root/'start.sh'), *args], capture_output=True, text=True, env=env)
@@ -49,10 +52,22 @@ class Models(unittest.TestCase):
                 self.assertEqual(run.returncode, 0, run.stderr)
                 self.assertEqual(run.stdout.strip(), 'single SPARKQWEN_MODEL=27b CHECKPOINT=daisyrose args=stop')
 
+    def test_qwen4_by_its_name_aliases_and_env(self):
+        for args, env_text in [(('--model', 'qwen4-35b-a3b', 'stop'), ''),
+                               (('--model', 'qwen4', '--mode', 'strict', 'status'), ''),
+                               (('--model', '35b', 'stop'), ''),
+                               (('stop',), 'SPARKQWEN_MODEL=qwen4-35b-a3b\n'),
+                               (('stop',), 'SPARKQWEN_MODEL=qwen4\n')]:
+            with self.subTest(args=args, env_text=env_text):
+                run = self.start(*args, env_text=env_text)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                expected_args = ' '.join(args[2:] if args[:1] == ('--model',) else args)
+                self.assertEqual(run.stdout.strip(), f'qwen4 SPARKQWEN_MODEL=qwen4 args={expected_args}')
+
     def test_unknown_model_is_refused_with_the_names(self):
         run = self.start('--model', 'qwen3.8')
         self.assertEqual(run.returncode, 2)
-        self.assertIn('qwen3.8-flash-next, qwen3.8-27b or daisyrose-27b', run.stderr)
+        self.assertIn('qwen3.8-flash-next, qwen3.8-27b, daisyrose-27b or qwen4-35b-a3b', run.stderr)
 
 
 if __name__ == '__main__':

@@ -1,0 +1,11 @@
+{
+  "schema": "sparkqwen.atlas-engine-source/v3",
+  "note": "Enntity/atlas feat/qwen4-35b-a3b: unified spark baseline (2e74e94e6) plus Atlas-Inf PR #458 (Qwen4-35B-A3B config, tokenizer-compat, effort=off, DFlash2 mHC prefill/decode capture, F32 PLE scale, K=8 verify ceiling) and PR #459 (qwen4-35b-a3b kernel target), plus GB10 roofline kernels and runtime fixes: transposed GQA=8 tensor-core QSA prefill (qsa_attn_gqa8), slab-512 fused mHC post-stage-inject, fused MoE unpermute/blend (moe_q38_unpermute_blend), fused gated-RMSNorm and sigmoid-gate MXFP8 epilogues (mxfp8_fused_epilogue), opt-in load-time BF16->MXFP8 GDN/Attn/Shared conversion for SM120 W8A8 prefill and wide rows, zero-spill wide FP8 LM head (fp8_gemv_m64/m128), 48-seq fused GDN rows (qwen4_gdn_rows48), 128-row no-shared TC3 MoE plan (qwen4_moe_tc3_plan128), 64-seq single-chunk verify under ATLAS_QWEN4EXP_WIDE_FAST=1, next-layer hc_pre mixed read-out DFlash2 taps across prefill/prefill_multi/decode/batched-verify, wide cuBLASLt DFlash batched propose, and Qwen4 XML tool-parser fixes (bare <function=> guard and wrapper-only newline stripping).",
+  "repository": "https://github.com/Enntity/atlas.git",
+  "branch": "feat/qwen4-35b-a3b",
+  "commit": "7727f826f3ca94100e3c542def34f0a800220f6e",
+  "tree": "970ba14f8c09e011cf7ea56535f53e2f931ee921",
+  "kernel_target": "qwen4-35b-a3b",
+  "model_type": "qwen4_exp",
+  "license": "AGPL-3.0-only"
+}

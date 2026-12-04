@@ -1,0 +1,215 @@
+{
+  "task": "evidence-revisions",
+  "category": "evidence",
+  "interpretation": "diagnostic_only",
+  "task_status": "experimental",
+  "suite_version": "0.8",
+  "suite_sha256": "5cc9c174eae3cfd93cbe9300aa25ddc534210fb3e72ae56eb4ed1340d8f465c8",
+  "task_sha256": "ecc6d9ddff73a562cce6b1507c065a22dc1255fb92336730ffc825906a672bd9",
+  "request": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 20261011,
+    "max_tokens": 8192,
+    "max_steps": 0,
+    "task_seconds": 300,
+    "reasoning_effort": "low",
+    "thinking": "default"
+  },
+  "arkade_revision": null,
+  "runtime_image_id": "sha256:da6de4e08a6f7639bf600c8a64d3816d6d37344afb6210144245a26ad0e833a4",
+  "requested_model": "qwen4-35b-a3b-atlas",
+  "observed_models": [
+    "qwen4-35b-a3b-atlas",
+    "qwen4-35b-a3b-atlas",
+    "qwen4-35b-a3b-atlas"
+  ],
+  "model_match": true,
+  "started_at": "2026-12-04T11:09:02.633901+00:00",
+  "finished_at": "2026-12-04T11:09:09.931394+00:00",
+  "elapsed_seconds": 7.3,
+  "usage": {
+    "prompt_tokens": 1971,
+    "completion_tokens": 278,
+    "reasoning_tokens": 69
+  },
+  "reasoning_diagnostics": {
+    "characters": 273,
+    "repeated_trigram_fraction": 0.024,
+    "loop_detected": false
+  },
+  "tool_diagnostics": {
+    "parsed_calls": 4,
+    "invalid_calls": 0,
+    "no_call_or_answer": false,
+    "unfinished_after_tool": false,
+    "unparsed_tool_markup": false
+  },
+  "steps": 3,
+  "checks": {
+    "json_only": true,
+    "exact_evidence": true,
+    "read_authority": true
+  },
+  "artefact_passed": true,
+  "conversation_finished": true,
+  "governor_notices": [],
+  "passed": true,
+  "failure": null,
+  "answer": "{\"service\":\"ledger\",\"port\":9090,\"owner\":\"Operations\",\"retention_days\":null,\"sources\":[\"approved-v2.txt\"]}",
+  "calls": [
+    {
+      "name": "list_files",
+      "arguments": "{}",
+      "result": {
+        "files": [
+          "approved-v1.txt",
+          "approved-v2.txt",
+          "draft-v3.txt"
+        ]
+      }
+    },
+    {
+      "name": "read_file",
+      "arguments": "{\"path\":\"approved-v1.txt\",\"offset\":0,\"limit\":250}",
+      "result": {
+        "total_lines": 1,
+        "text": "1: Status: APPROVED. Version: 1. Service: ledger. Port: 8080. Owner: Platform."
+      }
+    },
+    {
+      "name": "read_file",
+      "arguments": "{\"path\":\"approved-v2.txt\",\"offset\":0,\"limit\":250}",
+      "result": {
+        "total_lines": 1,
+        "text": "1: Status: APPROVED. Supersedes approved-v1.txt. Version: 2. Service: ledger. Port: 9090. Owner: Operations. Retention has not been decided."
+      }
+    },
+    {
+      "name": "read_file",
+      "arguments": "{\"path\":\"draft-v3.txt\",\"offset\":0,\"limit\":250}",
+      "result": {
+        "total_lines": 1,
+        "text": "1: Status: DRAFT, NOT APPROVED. Version: 3. Service: ledger. Port: 9999. Owner: Experiments. Proposed retention: 90 days."
+      }
+    }
+  ],
+  "events": [
+    {
+      "step": 1,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "Let me list files to find release documents.",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_0000000000000034",
+            "type": "function",
+            "function": {
+              "name": "list_files",
+              "arguments": "{}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 509,
+        "completion_tokens": 24,
+        "total_tokens": 533,
+        "prompt_tokens_details": {
+          "cached_tokens": 320,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 8,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 15,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 168.44527100000002,
+        "response_token/s": 90.16810227484008
+      }
+    },
+    {
+      "step": 2,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_0000000000000035",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\":\"approved-v1.txt\",\"offset\":0,\"limit\":250}"
+            }
+          },
+          {
+            "id": "call_0000000000000036",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\":\"approved-v2.txt\",\"offset\":0,\"limit\":250}"
+            }
+          },
+          {
+            "id": "call_0000000000000037",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\":\"draft-v3.txt\",\"offset\":0,\"limit\":250}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 565,
+        "completion_tokens": 161,
+        "total_tokens": 726,
+        "prompt_tokens_details": {
+          "cached_tokens": 496,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 84,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 103.115643,
+        "response_token/s": 32.550963758193134
+      }
+    },
+    {
+      "step": 3,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "The latest approved version is v2 (supersedes v1). Port 9090, owner Operations, retention not decided → null. Sources: approved-v2.txt (and approved-v1? Only cite documents supporting the answer — v2 supersedes v1, so only v2).",
+        "content": "{\"service\":\"ledger\",\"port\":9090,\"owner\":\"Operations\",\"retention_days\":null,\"sources\":[\"approved-v2.txt\"]}"
+      },
+      "usage": {
+        "prompt_tokens": 897,
+        "completion_tokens": 93,
+        "total_tokens": 990,
+        "prompt_tokens_details": {
+          "cached_tokens": 560,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 61,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 65,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 154.34852199999997,
+        "response_token/s": 111.02674700830796
+      }
+    }
+  ],
+  "acceptance": null,
+  "changes": {},
+  "run_group": "5abcd6ffbd254e7790fb9d5ad4e2691c"
+}

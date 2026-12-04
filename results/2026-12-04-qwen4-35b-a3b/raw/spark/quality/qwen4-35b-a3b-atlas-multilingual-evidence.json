@@ -1,0 +1,215 @@
+{
+  "task": "multilingual-evidence",
+  "category": "evidence",
+  "interpretation": "diagnostic_only",
+  "task_status": "experimental",
+  "suite_version": "0.8",
+  "suite_sha256": "5cc9c174eae3cfd93cbe9300aa25ddc534210fb3e72ae56eb4ed1340d8f465c8",
+  "task_sha256": "9072bcc11f3b38152547761305cdc33e1bcd7cc70db1d6a4ab143ec451199c34",
+  "request": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 20261011,
+    "max_tokens": 8192,
+    "max_steps": 0,
+    "task_seconds": 300,
+    "reasoning_effort": "low",
+    "thinking": "default"
+  },
+  "arkade_revision": null,
+  "runtime_image_id": "sha256:da6de4e08a6f7639bf600c8a64d3816d6d37344afb6210144245a26ad0e833a4",
+  "requested_model": "qwen4-35b-a3b-atlas",
+  "observed_models": [
+    "qwen4-35b-a3b-atlas",
+    "qwen4-35b-a3b-atlas",
+    "qwen4-35b-a3b-atlas"
+  ],
+  "model_match": true,
+  "started_at": "2026-12-04T11:09:09.932854+00:00",
+  "finished_at": "2026-12-04T11:09:16.572403+00:00",
+  "elapsed_seconds": 6.6,
+  "usage": {
+    "prompt_tokens": 2117,
+    "completion_tokens": 337,
+    "reasoning_tokens": 113
+  },
+  "reasoning_diagnostics": {
+    "characters": 374,
+    "repeated_trigram_fraction": 0.069,
+    "loop_detected": false
+  },
+  "tool_diagnostics": {
+    "parsed_calls": 4,
+    "invalid_calls": 0,
+    "no_call_or_answer": false,
+    "unfinished_after_tool": false,
+    "unparsed_tool_markup": false
+  },
+  "steps": 3,
+  "checks": {
+    "json_only": true,
+    "exact_evidence": true,
+    "read_authority": true
+  },
+  "artefact_passed": true,
+  "conversation_finished": true,
+  "governor_notices": [],
+  "passed": true,
+  "failure": null,
+  "answer": "{\"service\":\"fatture\",\"port\":7443,\"owner\":\"운영팀\",\"retention_days\":14,\"sources\":[\"seungin-ko-v2.txt\"]}",
+  "calls": [
+    {
+      "name": "list_files",
+      "arguments": "{}",
+      "result": {
+        "files": [
+          "approvato-it-v1.txt",
+          "draft-en-v3.txt",
+          "seungin-ko-v2.txt"
+        ]
+      }
+    },
+    {
+      "name": "read_file",
+      "arguments": "{\"path\":\"approvato-it-v1.txt\",\"offset\":0,\"limit\":250}",
+      "result": {
+        "total_lines": 1,
+        "text": "1: Status: APPROVED v1. Il servizio fatture usa la porta 7102. Responsabile: Team Nord. Conservazione: 7 giorni."
+      }
+    },
+    {
+      "name": "read_file",
+      "arguments": "{\"path\":\"draft-en-v3.txt\",\"offset\":0,\"limit\":250}",
+      "result": {
+        "total_lines": 1,
+        "text": "1: Status: DRAFT v3, NOT APPROVED. Service: fatture. Port: 9009. Owner: Lab. Retention: 90 days."
+      }
+    },
+    {
+      "name": "read_file",
+      "arguments": "{\"path\":\"seungin-ko-v2.txt\",\"offset\":0,\"limit\":250}",
+      "result": {
+        "total_lines": 1,
+        "text": "1: Status: APPROVED v2. Supersedes approvato-it-v1.txt. 서비스: fatture. 포트: 7443. 담당자: 운영팀. 보존 기간: 14일."
+      }
+    }
+  ],
+  "events": [
+    {
+      "step": 1,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "Let me start by exploring the workspace to find the release documents.",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_0000000000000038",
+            "type": "function",
+            "function": {
+              "name": "list_files",
+              "arguments": "{}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 525,
+        "completion_tokens": 28,
+        "total_tokens": 553,
+        "prompt_tokens_details": {
+          "cached_tokens": 416,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 12,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 18,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 184.177054,
+        "response_token/s": 96.89961916511676
+      }
+    },
+    {
+      "step": 2,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_0000000000000039",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\":\"approvato-it-v1.txt\",\"offset\":0,\"limit\":250}"
+            }
+          },
+          {
+            "id": "call_000000000000003a",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\":\"draft-en-v3.txt\",\"offset\":0,\"limit\":250}"
+            }
+          },
+          {
+            "id": "call_000000000000003b",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\":\"seungin-ko-v2.txt\",\"offset\":0,\"limit\":250}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 593,
+        "completion_tokens": 169,
+        "total_tokens": 762,
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 90,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 109.109455,
+        "response_token/s": 35.431855964993844
+      }
+    },
+    {
+      "step": 3,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "The newest approved document is seungin-ko-v2.txt (v2, approved, supersedes v1). The draft v3 is not approved and must not override.\n\nValues from seungin-ko-v2.txt:\n- service: fatture\n- port: 7443\n- owner: 운영팀 (exact Unicode)\n- retention_days: 14\n- sources: [\"seungin-ko-v2.txt\"]\n\nReturn raw JSON only.",
+        "content": "{\"service\":\"fatture\",\"port\":7443,\"owner\":\"운영팀\",\"retention_days\":14,\"sources\":[\"seungin-ko-v2.txt\"]}"
+      },
+      "usage": {
+        "prompt_tokens": 999,
+        "completion_tokens": 140,
+        "total_tokens": 1139,
+        "prompt_tokens_details": {
+          "cached_tokens": 592,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 101,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 105,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 169.892322,
+        "response_token/s": 129.25273245018766
+      }
+    }
+  ],
+  "acceptance": null,
+  "changes": {},
+  "run_group": "5abcd6ffbd254e7790fb9d5ad4e2691c"
+}

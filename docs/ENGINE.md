@@ -66,6 +66,64 @@ shared-scan decode attention #20/#21, mixed-forward DFlash fix #22,
 `spark`. Both models were measured on the unified 0.8.0 engine
 ([results](../results/2026-12-01-release-0.8.0/RESULT.md)).
 
+## Qwen4-35B-A3B on one Spark
+
+`--model qwen4-35b-a3b` builds the `qwen4-35b-a3b` kernel target (model type
+`qwen4_exp`, 40 layers = 30 Gated DeltaNet + 10 QSA full-attention, 4-stream
+low-rank mHC rank 256, PLE n-gram at layer 2, 256 routed experts top-8,
+`H=2048`, `I=512`, 1M native context) from `Enntity/atlas` branch
+`feat/qwen4-35b-a3b` pinned in
+[`install/atlas-source-qwen4.json`](../install/atlas-source-qwen4.json):
+`7727f826` (tree `970ba14f`).
+
+The branch sits on top of the unified `spark` baseline (`2e74e94e`) and
+integrates upstream Atlas-Inf PR #458 (`Qwen4-35B-A3B` config, tokenizer
+compatibility, `reasoning_effort=off`, mHC DFlash2 prefill and decode capture,
+F32 PLE tensor scale, and `K=8` verify ceiling) and PR #459 (the `qwen4-35b-a3b`
+kernel target). On top of those PRs, it adds GB10 (`sm_121`) kernels, DFlash2
+taps, and tool-parser fixes for the `H=2048`/`I=512` shape:
+
+- Target-local `kernels/gb10/qwen4-35b-a3b/nvfp4/KERNEL.toml` compiling 245
+  kernels with `-DC8_H=2048u -DC8_I=512u -DQU_INTER=512u -DQDF_REPEAT=2
+  -DHCM_FN_U=4u -DQBA_MAX_GROUPS=16` while leaving `qwen3.8-flash-next` and
+  `strix-hip` kernels unchanged via `#ifndef` defaults and `try_shipped_kernel`.
+- Shape-specialized MoE TC3 persistent decode, rows, 128-row no-shared TC3 plan
+  (`qwen4_moe_tc3_plan128.cu`), native SM120 CUTLASS W4A4/TCP prefill using all
+  30,720 static ModelOpt expert `input_scale`s, and fused MoE unpermute/blend
+  (`moe_q38_unpermute_blend.cu`).
+- Transposed GQA=8 tensor-core QSA prefill (`qsa_attn_gqa8.cu`), slab-512 fused
+  mHC post-stage-inject (`hc_post_stage_inject.cu`,
+  `ATLAS_QWEN4EXP_PREFILL_HC_SLAB=512`), single-stream `gdn_chunk_tc` prefill,
+  2-token/CTA BA prefill, and row-invariant multi-sequence prefill with DFlash2
+  capture and midchunk tail checkpointing (`ATLAS_QWEN4EXP_PREFILL_ROWINV=1`,
+  `ATLAS_QWEN4EXP_PREFILL_MULTI=1`, `ATLAS_QWEN4EXP_PREFILL_MULTI_CACHED=1`,
+  `ATLAS_QWEN4EXP_PREFILL_MIDCHUNK_CKPT=1`).
+- Next-layer `hc_pre` mixed read-out DFlash2 context taps (layers 20, 24, 28,
+  32, and 36, matching the drafter's training distribution instead of an
+  unweighted 4-stream mean) across prefill, `prefill_multi`, single decode, and
+  batched verify (`ATLAS_QWEN4EXP_DFLASH_TAP=mean` opts back out).
+- Opt-in load-time BF16→MXFP8 conversion (`ATLAS_QWEN4EXP_BF16_TO_MXFP8=1`,
+  enabled only under `--mode spark`) feeding SM120 cuBLASLt W8A8 prefill and
+  wide rows, `mxfp8_gemv_tc` decode, and fused gated-RMSNorm / sigmoid-gate
+  MXFP8 epilogues (`mxfp8_fused_epilogue.cu`).
+- High-concurrency C=48 roofline path (`ATLAS_QWEN4EXP_WIDE_FAST=1`): 48-seq
+  single-launch fused GDN decode/verify (`qwen4_gdn_rows48.cu`), zero-spill
+  wide FP8 `lm_head` (`fp8_gemv_m64` / `fp8_gemv_m128` in `fp8_gemv_wide.cu`,
+  PDL-registered), 64-seq single-chunk verify (`verify_batch_max_seqs()`),
+  wide cuBLASLt DFlash2 batched propose (`ATLAS_DFLASH_SKINNY_MAX_M=16`),
+  confidence-trimmed verify width (`ATLAS_DFLASH_CONF_WIDTH=1`), target-scoped
+  PDL (`ATLAS_QWEN4_35B_PDL=1`), wide piecewise CUDA graphs, resident FP8 PLE,
+  and batch speculation ladder `2:5,4:4,8:3,16:2,32:2,48:1`.
+- Qwen4 XML tool-parser fixes: bare-identifier JSON fallback guarded against
+  bare `<function=>`/`<invoke>` XML blocks so Go struct literals inside
+  `<parameter=content>` are not hijacked, and wrapper-only newline stripping on
+  `<parameter=KEY>...</parameter>` (matching Qwen4's `qwen4_detector.py`) so
+  `write_file` preserves trailing EOF newlines and `apply_patch` preserves
+  leading indentation.
+
+See [`results/2026-12-04-qwen4-35b-a3b/RESULT.md`](../results/2026-12-04-qwen4-35b-a3b/RESULT.md)
+for the measured `strict` and `spark` receipts on one DGX Spark.
+
 The [tool-call guard](TOOL-GUARD.md) runs by default after parsing, before
 returning calls to clients. It is shared serving code; model decoding and GPU
 kernels are unchanged by the guard.

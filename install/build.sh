@@ -11,12 +11,14 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 product=$(cd "$here/.." && pwd)
 tree=$(git -C "$product" rev-parse HEAD:install)
-# SPARKQWEN_MODEL picks the variant: flash-next (default, the pair) or 27b
-# (Qwen3.8-27B on one Spark). Each has its own kernel target and image tag.
+# SPARKQWEN_MODEL picks the variant: flash-next (default, the pair), 27b
+# (Qwen3.8-27B on one Spark), or qwen4 (Qwen4-35B-A3B on one Spark). Each has
+# its own kernel target and image tag.
 case ${SPARKQWEN_MODEL:-flash-next} in
   flash-next) target=qwen3.8-flash-next suffix="" pin=atlas-source.json ;;
   27b) target=qwen3.8-27b suffix=-27b pin=atlas-source-27b.json ;;
-  *) echo 'SPARKQWEN_MODEL must be flash-next or 27b' >&2; exit 2 ;;
+  qwen4) target=qwen4-35b-a3b suffix=-qwen4 pin=atlas-source-qwen4.json ;;
+  *) echo 'SPARKQWEN_MODEL must be flash-next, 27b or qwen4' >&2; exit 2 ;;
 esac
 image=${SPARKQWEN_IMAGE_REPO:-ghcr.io/enntity/atlas-sparkqwen}:${tree:0:12}$suffix
 [[ ${1:-} == --tag ]] && { echo "$image"; exit 0; }

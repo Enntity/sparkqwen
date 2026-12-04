@@ -62,6 +62,14 @@ nvidia/Qwen3.8-Flash-Next-FP4-Local (the default) and
 nvidia/Qwen3.8-Flash-Next-NVFP4 remain under their publisher's licenses; see
 docs/LICENSING.md.
 
+The single-Spark Qwen4-35B-A3B variant (./start.sh --model qwen4-35b-a3b)
+downloads RadixArk/Qwen4-35B-A3B-NVFP4 at commit
+7d83fac3c8f038eebf69d6373e332853fb5001a7 (experts-only NVFP4 quantization of
+Qwen/Qwen4-35B-A3B by the Qwen team, Alibaba Cloud) and
+RadixArk/Qwen4-35B-A3B-Dflash2 at commit
+cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7 (DFlash2 drafter), both distributed by
+RadixArk under the Apache License 2.0.
+
 The engine's NVFP4-CSF scale decoder and MXFP8 activation quantization follow
 the formats published in vLLM (Apache-2.0), FlashInfer's b12x (Apache-2.0) and
 NVIDIA Model Optimizer (Apache-2.0); see the engine's source for the
