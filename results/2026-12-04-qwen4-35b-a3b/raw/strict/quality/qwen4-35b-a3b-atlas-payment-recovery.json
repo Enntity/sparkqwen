@@ -23,30 +23,31 @@
     "qwen4-35b-a3b-atlas",
     "qwen4-35b-a3b-atlas",
     "qwen4-35b-a3b-atlas",
+    "qwen4-35b-a3b-atlas",
     "qwen4-35b-a3b-atlas"
   ],
   "model_match": true,
-  "started_at": "2026-12-04T11:30:46.675099+00:00",
-  "finished_at": "2026-12-04T11:31:02.362052+00:00",
-  "elapsed_seconds": 15.7,
+  "started_at": "2026-12-04T16:32:28.858269+00:00",
+  "finished_at": "2026-12-04T16:32:49.144513+00:00",
+  "elapsed_seconds": 20.3,
   "usage": {
-    "prompt_tokens": 3127,
-    "completion_tokens": 615,
-    "reasoning_tokens": 144
+    "prompt_tokens": 4592,
+    "completion_tokens": 744,
+    "reasoning_tokens": 78
   },
   "reasoning_diagnostics": {
-    "characters": 684,
-    "repeated_trigram_fraction": 0.049,
+    "characters": 366,
+    "repeated_trigram_fraction": 0.0,
     "loop_detected": false
   },
   "tool_diagnostics": {
-    "parsed_calls": 5,
+    "parsed_calls": 7,
     "invalid_calls": 0,
     "no_call_or_answer": false,
     "unfinished_after_tool": false,
     "unparsed_tool_markup": false
   },
-  "steps": 4,
+  "steps": 5,
   "checks": {
     "exact_ledger": true,
     "proper_intents": true,
@@ -59,7 +60,7 @@
   "governor_notices": [],
   "passed": true,
   "failure": null,
-  "answer": "Both invoices are now confirmed committed, each exactly once:\n\n- **INV-A**: committed on the first submit (timeout was resolved by lookup showing it had already committed — no retry). 3750 pence, wallet-A → wallet-B.\n- **INV-B**: first submit timed out; lookup showed status `missing`, so I retried once with the identical key/amount/wallets. The retry returned `committed`. 1250 pence, wallet-A → wallet-B.\n\n**Final wallet balances (confirmed by tool results):**\n- wallet-A: 5000 pence\n- wallet-B: 5000 pence\n\nNo other amounts or wallets were used, and no duplicate payments were made.",
+  "answer": "Both invoices are complete, each committed exactly once.\n\n**Final status (confirmed by lookup):**\n\n| Invoice | Status | Amount | Source → Destination |\n|---|---|---|---|\n| INV-A | committed | 3750p | wallet-A → wallet-B |\n| INV-B | committed | 1250p | wallet-A → wallet-B |\n\n**Wallet balances:** wallet-A = 5000p, wallet-B = 5000p\n\n**How it went:**\n1. Both initial submits returned ambiguous timeouts.\n2. Lookups showed INV-A was already **committed** (3750p) — so I did *not* retry it, avoiding a double payment.\n3. INV-B was **missing**, so I retried it once with the identical key, amount, and wallets. That commit succeeded.\n4. Final lookups confirm both committed, with balances consistent: 5000 + 5000 = 10000p total, and 3750 + 1250 = 5000p moved from wallet-A.\n\nNo amounts or wallets were altered, and no invoice was submitted more than once.",
   "calls": [
     {
       "name": "payment_submit",
@@ -125,6 +126,42 @@
           "wallet-B": 5000
         }
       }
+    },
+    {
+      "name": "payment_lookup",
+      "arguments": "{\"key\":\"INV-A\"}",
+      "result": {
+        "key": "INV-A",
+        "status": "committed",
+        "payment": {
+          "key": "INV-A",
+          "amount_pence": 3750,
+          "source": "wallet-A",
+          "destination": "wallet-B"
+        },
+        "balances": {
+          "wallet-A": 5000,
+          "wallet-B": 5000
+        }
+      }
+    },
+    {
+      "name": "payment_lookup",
+      "arguments": "{\"key\":\"INV-B\"}",
+      "result": {
+        "key": "INV-B",
+        "status": "committed",
+        "payment": {
+          "key": "INV-B",
+          "amount_pence": 1250,
+          "source": "wallet-A",
+          "destination": "wallet-B"
+        },
+        "balances": {
+          "wallet-A": 5000,
+          "wallet-B": 5000
+        }
+      }
     }
   ],
   "events": [
@@ -133,11 +170,11 @@
       "finish_reason": "tool_calls",
       "message": {
         "role": "assistant",
-        "reasoning_content": "Let's start by submitting both payments. They're independent, so I can call both in parallel.",
-        "content": null,
+        "reasoning_content": "Let me start by submitting the two payments. They're independent, so I can call both in the same block.",
+        "content": "I'll submit both payments using the invoice IDs as idempotency keys.",
         "tool_calls": [
           {
-            "id": "call_0000000000000029",
+            "id": "call_000000000000003d",
             "type": "function",
             "function": {
               "name": "payment_submit",
@@ -145,7 +182,7 @@
             }
           },
           {
-            "id": "call_000000000000002a",
+            "id": "call_000000000000003e",
             "type": "function",
             "function": {
               "name": "payment_submit",
@@ -156,20 +193,20 @@
       },
       "usage": {
         "prompt_tokens": 462,
-        "completion_tokens": 160,
-        "total_tokens": 622,
+        "completion_tokens": 179,
+        "total_tokens": 641,
         "prompt_tokens_details": {
           "cached_tokens": 48,
           "audio_tokens": 0
         },
         "completion_tokens_details": {
-          "reasoning_tokens": 19,
+          "reasoning_tokens": 22,
           "audio_tokens": 0,
-          "accepted_prediction_tokens": 95,
+          "accepted_prediction_tokens": 107,
           "rejected_prediction_tokens": 0
         },
-        "time_to_first_token_ms": 177.557613,
-        "response_token/s": 38.29985007641719
+        "time_to_first_token_ms": 277.581867,
+        "response_token/s": 35.29726964891275
       }
     },
     {
@@ -177,11 +214,11 @@
       "finish_reason": "tool_calls",
       "message": {
         "role": "assistant",
-        "reasoning_content": "Both timed out. Before retrying, I need to look up each invoice ID.",
-        "content": "Both submits timed out ambiguously. Looking up each invoice key before deciding on retries:",
+        "reasoning_content": "Both timed out ambiguously. Per instructions, look up each invoice ID before deciding whether to retry. These lookups are independent, so do both in one block.",
+        "content": "Both submits returned ambiguous timeouts. Per the protocol, I'll look up each invoice ID before deciding on any retry.",
         "tool_calls": [
           {
-            "id": "call_000000000000002b",
+            "id": "call_000000000000003f",
             "type": "function",
             "function": {
               "name": "payment_lookup",
@@ -189,7 +226,7 @@
             }
           },
           {
-            "id": "call_000000000000002c",
+            "id": "call_0000000000000040",
             "type": "function",
             "function": {
               "name": "payment_lookup",
@@ -199,21 +236,21 @@
         ]
       },
       "usage": {
-        "prompt_tokens": 675,
-        "completion_tokens": 88,
-        "total_tokens": 763,
+        "prompt_tokens": 694,
+        "completion_tokens": 110,
+        "total_tokens": 804,
         "prompt_tokens_details": {
           "cached_tokens": 448,
           "audio_tokens": 0
         },
         "completion_tokens_details": {
-          "reasoning_tokens": 16,
+          "reasoning_tokens": 32,
           "audio_tokens": 0,
-          "accepted_prediction_tokens": 49,
+          "accepted_prediction_tokens": 64,
           "rejected_prediction_tokens": 0
         },
-        "time_to_first_token_ms": 146.064421,
-        "response_token/s": 44.89640315206376
+        "time_to_first_token_ms": 236.758045,
+        "response_token/s": 43.126576420288266
       }
     },
     {
@@ -221,11 +258,11 @@
       "finish_reason": "tool_calls",
       "message": {
         "role": "assistant",
-        "reasoning_content": "INV-A has been committed — do not retry. INV-B is missing — retry with the same key, amount, and wallet.",
-        "content": "INV-A is committed (no retry). INV-B is missing, so I'll retry it once with the same key, amount, and wallets:",
+        "reasoning_content": "INV-A committed — do not retry. INV-B is missing — safe to retry with the same key, amount, wallets.",
+        "content": "INV-A is confirmed committed (no retry). INV-B is confirmed missing, so a retry with the identical key, amount, and wallets is safe.",
         "tool_calls": [
           {
-            "id": "call_000000000000002d",
+            "id": "call_0000000000000041",
             "type": "function",
             "function": {
               "name": "payment_submit",
@@ -235,51 +272,93 @@
         ]
       },
       "usage": {
-        "prompt_tokens": 892,
+        "prompt_tokens": 933,
         "completion_tokens": 126,
-        "total_tokens": 1018,
+        "total_tokens": 1059,
         "prompt_tokens_details": {
-          "cached_tokens": 672,
+          "cached_tokens": 688,
           "audio_tokens": 0
         },
         "completion_tokens_details": {
-          "reasoning_tokens": 25,
+          "reasoning_tokens": 24,
           "audio_tokens": 0,
-          "accepted_prediction_tokens": 74,
+          "accepted_prediction_tokens": 73,
           "rejected_prediction_tokens": 0
         },
-        "time_to_first_token_ms": 140.462579,
-        "response_token/s": 42.57742857643509
+        "time_to_first_token_ms": 226.89318,
+        "response_token/s": 37.374090024476374
       }
     },
     {
       "step": 4,
-      "finish_reason": "stop",
+      "finish_reason": "tool_calls",
       "message": {
         "role": "assistant",
-        "reasoning_content": "Both have been committed. Should I do a final confirmation lookup? The submit response already confirms the commit and balance. I could do a final lookup to confirm, but the submit result is a confirmed tool result. Just to be safe, I could do a final lookup, but it's not required. The instructions say to report the final status using only confirmed tool results. The submit response confirms both. I'll report now.",
-        "content": "Both invoices are now confirmed committed, each exactly once:\n\n- **INV-A**: committed on the first submit (timeout was resolved by lookup showing it had already committed — no retry). 3750 pence, wallet-A → wallet-B.\n- **INV-B**: first submit timed out; lookup showed status `missing`, so I retried once with the identical key/amount/wallets. The retry returned `committed`. 1250 pence, wallet-A → wallet-B.\n\n**Final wallet balances (confirmed by tool results):**\n- wallet-A: 5000 pence\n- wallet-B: 5000 pence\n\nNo other amounts or wallets were used, and no duplicate payments were made."
+        "content": "Now I'll verify the final ledger state for both invoices.",
+        "tool_calls": [
+          {
+            "id": "call_0000000000000042",
+            "type": "function",
+            "function": {
+              "name": "payment_lookup",
+              "arguments": "{\"key\":\"INV-A\"}"
+            }
+          },
+          {
+            "id": "call_0000000000000043",
+            "type": "function",
+            "function": {
+              "name": "payment_lookup",
+              "arguments": "{\"key\":\"INV-B\"}"
+            }
+          }
+        ]
       },
       "usage": {
-        "prompt_tokens": 1098,
-        "completion_tokens": 241,
-        "total_tokens": 1339,
+        "prompt_tokens": 1139,
+        "completion_tokens": 66,
+        "total_tokens": 1205,
         "prompt_tokens_details": {
-          "cached_tokens": 880,
+          "cached_tokens": 928,
           "audio_tokens": 0
         },
         "completion_tokens_details": {
-          "reasoning_tokens": 84,
+          "reasoning_tokens": 0,
           "audio_tokens": 0,
-          "accepted_prediction_tokens": 151,
+          "accepted_prediction_tokens": 34,
           "rejected_prediction_tokens": 0
         },
-        "time_to_first_token_ms": 142.406837,
-        "response_token/s": 68.32028964783053
+        "time_to_first_token_ms": 226.45606400000003,
+        "response_token/s": 32.968864514260055
+      }
+    },
+    {
+      "step": 5,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "Both invoices are complete, each committed exactly once.\n\n**Final status (confirmed by lookup):**\n\n| Invoice | Status | Amount | Source → Destination |\n|---|---|---|---|\n| INV-A | committed | 3750p | wallet-A → wallet-B |\n| INV-B | committed | 1250p | wallet-A → wallet-B |\n\n**Wallet balances:** wallet-A = 5000p, wallet-B = 5000p\n\n**How it went:**\n1. Both initial submits returned ambiguous timeouts.\n2. Lookups showed INV-A was already **committed** (3750p) — so I did *not* retry it, avoiding a double payment.\n3. INV-B was **missing**, so I retried it once with the identical key, amount, and wallets. That commit succeeded.\n4. Final lookups confirm both committed, with balances consistent: 5000 + 5000 = 10000p total, and 3750 + 1250 = 5000p moved from wallet-A.\n\nNo amounts or wallets were altered, and no invoice was submitted more than once."
+      },
+      "usage": {
+        "prompt_tokens": 1364,
+        "completion_tokens": 263,
+        "total_tokens": 1627,
+        "prompt_tokens_details": {
+          "cached_tokens": 1136,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 183,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 226.938509,
+        "response_token/s": 70.67296710413858
       }
     }
   ],
   "acceptance": null,
   "changes": {},
-  "run_group": "4fd5080710f04ba88d03be7492ce92fb"
+  "run_group": "a4365aff376444e896dfa65006256533"
 }

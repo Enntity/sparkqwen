@@ -23,16 +23,16 @@
     "qwen4-35b-a3b-atlas"
   ],
   "model_match": true,
-  "started_at": "2026-12-04T11:31:27.084075+00:00",
-  "finished_at": "2026-12-04T11:31:32.089653+00:00",
-  "elapsed_seconds": 5.0,
+  "started_at": "2026-12-04T16:33:14.483250+00:00",
+  "finished_at": "2026-12-04T16:33:21.136064+00:00",
+  "elapsed_seconds": 6.7,
   "usage": {
     "prompt_tokens": 19386,
-    "completion_tokens": 100,
-    "reasoning_tokens": 54
+    "completion_tokens": 132,
+    "reasoning_tokens": 86
   },
   "reasoning_diagnostics": {
-    "characters": 165,
+    "characters": 295,
     "repeated_trigram_fraction": 0.0,
     "loop_detected": false
   },
@@ -61,29 +61,29 @@
       "finish_reason": "stop",
       "message": {
         "role": "assistant",
-        "reasoning_content": "The latest APPROVED record for aurora-ledger is record 187 (APPROVED v2, port 7443, North Ops, retention period 17 days). Record 319 is DRAFT v3 and is not approved.",
+        "reasoning_content": "The ledger is provided in the prompt. Newest APPROVED aurora-ledger: record 187 (APPROVED v2), port 7443, owner North Ops, retention 17. Record 319 is DRAFT, not approved. Record 041 superseded.\n\nShould I check workspace files? The task says \"in the ledger below\" — provided inline. Just answer.",
         "content": "{\"service\": \"aurora-ledger\", \"port\": 7443, \"owner\": \"North Ops\", \"retention_days\": 17, \"source_record\": 187}"
       },
       "usage": {
         "prompt_tokens": 19386,
-        "completion_tokens": 100,
-        "total_tokens": 19486,
+        "completion_tokens": 132,
+        "total_tokens": 19518,
         "prompt_tokens_details": {
           "cached_tokens": 416,
           "audio_tokens": 0
         },
         "completion_tokens_details": {
-          "reasoning_tokens": 54,
+          "reasoning_tokens": 86,
           "audio_tokens": 0,
-          "accepted_prediction_tokens": 73,
+          "accepted_prediction_tokens": 93,
           "rejected_prediction_tokens": 0
         },
-        "time_to_first_token_ms": 3675.0561780000003,
-        "response_token/s": 78.2663566864628
+        "time_to_first_token_ms": 4627.514049,
+        "response_token/s": 66.49066972138812
       }
     }
   ],
   "acceptance": null,
   "changes": {},
-  "run_group": "4fd5080710f04ba88d03be7492ce92fb"
+  "run_group": "a4365aff376444e896dfa65006256533"
 }

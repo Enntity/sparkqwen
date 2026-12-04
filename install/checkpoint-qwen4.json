@@ -8,6 +8,14 @@
   "served_model_name": "qwen4-35b-a3b-atlas",
   "base_model": "Qwen/Qwen4-35B-A3B",
   "license": "apache-2.0",
+  "strict": {
+    "repository": "Qwen/Qwen4-35B-A3B-FP8",
+    "revision": "4d35041fcd017a5608bd83bb65388757919d029c",
+    "size_gib": 56.1,
+    "format": "Official upstream Qwen block-128 FP8 E4M3 routed experts (with FP32 weight_scale_inv) and FP8 PLE n-gram table; 30 Gated DeltaNet layers, 10 full-attention QSA layers, shared experts, mHC highway, and lm_head ship in unmodified BF16.",
+    "why": "Official Qwen/Qwen4-35B-A3B-FP8 checkpoint as shipped by Alibaba Cloud / Qwen (Apache-2.0) — the largest official Qwen4-35B-A3B release that fits natively on one 128 GB DGX Spark (official BF16 is 113.65 GB). Served in --mode strict with zero target weight requantization and pure BF16 KV.",
+    "license": "apache-2.0"
+  },
   "draft": {
     "repository": "RadixArk/Qwen4-35B-A3B-Dflash2",
     "revision": "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7",

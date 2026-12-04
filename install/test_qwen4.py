@@ -231,6 +231,10 @@ class SingleSparkQwen4(unittest.TestCase):
         self.assertEqual(pin['base_model'], 'Qwen/Qwen4-35B-A3B')
         self.assertEqual(pin['license'], 'apache-2.0')
         self.assertEqual(pin['served_model_name'], 'qwen4-35b-a3b-atlas')
+        strict_pin = pin['strict']
+        self.assertEqual(strict_pin['repository'], 'Qwen/Qwen4-35B-A3B-FP8')
+        self.assertEqual(strict_pin['revision'], '4d35041fcd017a5608bd83bb65388757919d029c')
+        self.assertEqual(strict_pin['license'], 'apache-2.0')
         draft = pin['draft']
         self.assertEqual(draft['repository'], 'RadixArk/Qwen4-35B-A3B-Dflash2')
         self.assertEqual(draft['revision'], 'cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7')
@@ -239,11 +243,13 @@ class SingleSparkQwen4(unittest.TestCase):
             text = ' '.join((ROOT/doc).read_text().split())
             with self.subTest(doc=doc):
                 self.assertIn('RadixArk/Qwen4-35B-A3B-NVFP4', text)
+                self.assertIn('Qwen/Qwen4-35B-A3B-FP8', text)
                 self.assertIn('RadixArk/Qwen4-35B-A3B-Dflash2', text)
                 self.assertIn('Qwen/Qwen4-35B-A3B', text)
                 self.assertRegex(text, r'Apache(-2\.0| License 2\.0)')
         notice = (ROOT/'NOTICE').read_text()
         self.assertIn(pin['revision'], notice)
+        self.assertIn(strict_pin['revision'], notice)
         self.assertIn(draft['revision'], notice)
 
     def test_start_qwen4_status_and_mode_validation(self):
@@ -261,7 +267,8 @@ class SingleSparkQwen4(unittest.TestCase):
             strict = subprocess.run(['bash', str(HERE/'start-qwen4.sh'), '--mode', 'strict', 'status'],
                                     capture_output=True, text=True, env=env)
             self.assertEqual(strict.returncode, 0, strict.stderr)
-            self.assertIn('(mode strict)', strict.stdout)
+            self.assertIn('Qwen/Qwen4-35B-A3B-FP8 @ 4d35041fcd017a5608bd83bb65388757919d029c'
+                          ' as qwen4-35b-a3b-atlas (mode strict)', strict.stdout)
             bad = subprocess.run(['bash', str(HERE/'start-qwen4.sh'), '--mode', 'bogus', 'up'],
                                  capture_output=True, text=True, env=env)
             self.assertEqual(bad.returncode, 2)

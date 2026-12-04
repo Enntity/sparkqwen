@@ -106,9 +106,10 @@ terms.
 
 The single-Spark Qwen4-35B-A3B variant (`--model qwen4-35b-a3b`) downloads
 [`RadixArk/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
-at commit `7d83fac3c8f0` (experts-only ModelOpt NVFP4 quantization of
-[`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B)) and its
-DFlash2 drafter
+at commit `7d83fac3c8f0` in Spark mode (default; experts-only ModelOpt NVFP4
+quantization of [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B)),
+official [`Qwen/Qwen4-35B-A3B-FP8`](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8)
+at commit `4d35041fcd01` in Strict mode (`--mode strict`; published directly by
+Alibaba Cloud / Qwen), and the DFlash2 drafter
 [`RadixArk/Qwen4-35B-A3B-Dflash2`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)
-at commit `cb9d9b218715`. Both are published by RadixArk under the Apache
-License 2.0.
+at commit `cb9d9b218715`. All three are published under the Apache License 2.0.

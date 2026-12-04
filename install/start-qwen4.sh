@@ -5,8 +5,9 @@
 # (or SPARKQWEN_MODEL=qwen4-35b-a3b in .env); no worker, no fabric.
 #
 #   up (default)      prepare whatever is missing, then serve and smoke-test
-#   --mode strict|spark  precision/acceleration mode (default spark; strict keeps
-#                        checkpoint BF16 for GDN, full-attention and lm_head)
+#   --mode strict|spark  precision/acceleration mode (default spark: RadixArk NVFP4
+#                        + MXFP8 dense/FP8 lm_head; strict: official Qwen/Qwen4-35B-A3B-FP8
+#                        with zero target requantization and BF16 dense/lm_head)
 #   build | download  run one preparation step
 #   clock-cap         cap the GPU clock on this Spark (sudo; once per Spark)
 #   stop | status | logs
@@ -28,14 +29,15 @@ if [[ ${1:-} == --mode ]]; then
   [[ $# -ge 2 ]] || { echo '--mode requires strict or spark' >&2; exit 2; }
   MODE=$2; shift 2
 fi
-if [[ ${1:-up} == up || ${1:-up} == serve ]]; then
+if [[ ${1:-up} == up || ${1:-up} == serve || ${1:-up} == download || ${1:-up} == status ]]; then
   [[ $MODE == strict || $MODE == spark ]] || { echo '--mode must be strict or spark' >&2; exit 2; }
 fi
 NAME=atlas-sparkqwen-qwen4
 API=http://127.0.0.1:8893
 read -r CHECKPOINT_REPO CHECKPOINT_REVISION SERVED DRAFT_REPO DRAFT_REVISION < <(python3 -c 'import json,sys
 m = json.load(open(sys.argv[1]))
-print(m["repository"], m["revision"], m["served_model_name"], m["draft"]["repository"], m["draft"]["revision"])' install/checkpoint-qwen4.json)
+c = m["strict"] if sys.argv[2] == "strict" else m
+print(c["repository"], c["revision"], m["served_model_name"], m["draft"]["repository"], m["draft"]["revision"])' install/checkpoint-qwen4.json "$MODE")
 IMAGE=${IMAGE:-$(install/build.sh --tag)}
 profile_file=$PROFILE; [[ -f $profile_file ]] || profile_file=install/profiles/$PROFILE.json
 [[ -f $profile_file ]] || { echo "PROFILE: no $profile_file" >&2; exit 2; }

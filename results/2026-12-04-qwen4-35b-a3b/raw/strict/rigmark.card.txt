@@ -12,9 +12,9 @@
 ├─ SINGLE STREAM ────────────────────────────────────────────────────────┤
 │                                                                        │
 │  WORKLOAD         tok/s       Range tok/s   Last (s)    Checks         │
-│  PROSE             55.4         54.0–58.5       27.6     ✓ 5/5         │
-│  CODE              99.5        85.1–100.1       27.4     ✓ 5/5         │
-│  STRUCTURED*      140.0       138.6–141.5        5.8     ✓ 5/5         │
+│  PROSE             46.7         45.9–49.3       31.1     ✓ 5/5         │
+│  CODE              80.9         73.7–85.4       47.0     ✓ 5/5         │
+│  STRUCTURED*      120.1       117.1–122.1        8.3     ✓ 5/5         │
 │                                                                        │
 │  * Predictable JSON ceiling; not general agent performance.            │
 │  Decode medians are estimates; rates include streamed reasoning.       │
@@ -31,17 +31,20 @@
 │                                                                        │
 │  Hardware: 1x NVIDIA DGX Spark (GB10, 128 GB)                          │
 │  Topology: TP1, single Spark                                           │
-│  Checkpoint: RadixArk/Qwen4-35B-A3B-NVFP4 @ 7d83fac3c8f0               │
-│  Quantisation: Strict mode (zero target weight requantization):        │
-│    unmodified checkpoint weights throughout — checkpoint BF16 GDN, QSA │
-│    full-attention (--attn-proj-dtype=bf16), shared expert, and lm_head;│
-│    native checkpoint NVFP4 routed experts (TC3 persistent decode +     │
-│    CUTLASS SM120 W4A4 prefill + fused unpermute/blend); native resident│
-│    FP8 PLE; transposed GQA=8 tensor-core QSA prefill (qsa_attn_gqa8);  │
-│    slab-512 fused mHC post-stage-inject; pure BF16 KV cache            │
+│  Checkpoint: Qwen/Qwen4-35B-A3B-FP8 @ 4d35041fcd01                     │
+│  Quantisation: Strict mode (Official Qwen Weights, zero target weight  │
+│    requantization): unmodified Qwen/Qwen4-35B-A3B-FP8 throughout —     │
+│    official block-128 FP8 E4M3 routed experts (persistent FP8 TC3      │
+│    decode/verify/replay rows qwen4_moe_fp8_tc3 + native SM120 m16n8k32 │
+│    W8A8 prefill qwen4_moe_w8a8_sm120 + fused unpermute/blend), official│
+│    resident FP8 PLE, unmodified checkpoint BF16 GDN, QSA full-attention│
+│    (--attn-proj-dtype=bf16), shared expert (row-invariant              │
+│    bf16_gemv_m32), and lm_head; transposed GQA=8 tensor-core QSA       │
+│    prefill (qsa_attn_gqa8); slab-512 fused mHC post-stage-inject; pure │
+│    BF16 KV cache                                                       │
 │  KV cache: bf16                                                        │
 │  Engine: SparkQwen 0.9.0 (Atlas, Enntity/atlas feat/qwen4-35b-a3b @    │
-│    7727f826f)                                                          │
+│    cdf3820e4)                                                          │
 │                                                                        │
 ├─ SETTINGS ─────────────────────────────────────────────────────────────┤
 │                                                                        │
@@ -59,7 +62,7 @@
 │                                                                        │
 │  SOURCE     git:946394fa53db  •  clean                                 │
 │  RIGMARK RELEASE: ahead of v0.0.4 (unreleased checkout)                │
-│  JSON sha256:010a3cdd6c67bb29…                                         │
+│  JSON sha256:d3f7871c1b5d0880…                                         │
 │  SHARE THE CARD • LINK THE JSON RECEIPT • #RIGMARK                     │
 │  github.com/alexellis/rigmark                                          │
 │                                                                        │

@@ -74,7 +74,7 @@ low-rank mHC rank 256, PLE n-gram at layer 2, 256 routed experts top-8,
 `H=2048`, `I=512`, 1M native context) from `Enntity/atlas` branch
 `feat/qwen4-35b-a3b` pinned in
 [`install/atlas-source-qwen4.json`](../install/atlas-source-qwen4.json):
-`7727f826` (tree `970ba14f`).
+`cdf3820e` (tree `4e72b3e8`).
 
 The branch sits on top of the unified `spark` baseline (`2e74e94e`) and
 integrates upstream Atlas-Inf PR #458 (`Qwen4-35B-A3B` config, tokenizer
@@ -83,10 +83,18 @@ F32 PLE tensor scale, and `K=8` verify ceiling) and PR #459 (the `qwen4-35b-a3b`
 kernel target). On top of those PRs, it adds GB10 (`sm_121`) kernels, DFlash2
 taps, and tool-parser fixes for the `H=2048`/`I=512` shape:
 
-- Target-local `kernels/gb10/qwen4-35b-a3b/nvfp4/KERNEL.toml` compiling 245
+- Target-local `kernels/gb10/qwen4-35b-a3b/nvfp4/KERNEL.toml` compiling 247
   kernels with `-DC8_H=2048u -DC8_I=512u -DQU_INTER=512u -DQDF_REPEAT=2
   -DHCM_FN_U=4u -DQBA_MAX_GROUPS=16` while leaving `qwen3.8-flash-next` and
   `strix-hip` kernels unchanged via `#ifndef` defaults and `try_shipped_kernel`.
+- Native official block-128 FP8 MoE support for `--mode strict`
+  (`Qwen/Qwen4-35B-A3B-FP8`): auto-detected zero-requant FP8 routed expert
+  loader, persistent register-double-buffered FP8 TC3 kernel for decode,
+  verify, and short prefix-replay tails (`qwen4_moe_fp8_tc3.cu`, reusing
+  `qwen4_moe_c8_tc3_plan128` for up to 128 rows), native SM120
+  `m16n8k32.e4m3.e4m3` grouped W8A8 prefill (`qwen4_moe_w8a8_sm120.cu`),
+  zero-sync/zero-alloc FP8 prefill arena scratch, fused `moe_q38_unpermute_blend`,
+  and row-invariant `bf16_gemv_m32` for BF16 shared experts.
 - Shape-specialized MoE TC3 persistent decode, rows, 128-row no-shared TC3 plan
   (`qwen4_moe_tc3_plan128.cu`), native SM120 CUTLASS W4A4/TCP prefill using all
   30,720 static ModelOpt expert `input_scale`s, and fused MoE unpermute/blend

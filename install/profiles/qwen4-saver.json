@@ -2,7 +2,7 @@
  "schema": "sparkqwen.atlas-install-profile/v1",
  "model": "qwen4-35b-a3b",
  "status": "validated",
- "note": "Qwen4-35B-A3B saver profile on one shared DGX Spark (TP=1): same GB10 roofline kernels and spark/strict mode contract as qwen4, sized to util 0.65 with 8 concurrent slots up to 262,144 tokens, 16 SSM prefix-cache snapshots (1,196,720 pure BF16 KV tokens, 74,795 blocks, 23.5 GB KV), and images capped at 1280x1280 (--vision-max-pixels=1638400), leaving ~42 GB free for desktop or sibling services.",
+ "note": "Qwen4-35B-A3B saver profile on one shared DGX Spark (TP=1): sized for NVFP4 spark mode at util 0.65 with 8 concurrent slots up to 262,144 tokens, 16 SSM prefix-cache snapshots (1,196,720 pure BF16 KV tokens, 74,795 blocks, 23.5 GB KV), and images capped at 1280x1280 (--vision-max-pixels=1638400), leaving ~42 GB free for desktop or sibling services. Official FP8 strict mode requires ~72.7 GB pre-KV and should use qwen4 (util 0.85) or higher.",
  "environment": {
   "ATLAS_BF16_GEMM_CUTLASS": "1",
   "ATLAS_DECODE_SHARE_MAX_CHUNK": "4096",

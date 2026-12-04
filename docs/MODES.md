@@ -37,31 +37,37 @@ do not establish its correctness.
 
 ## Qwen4-35B-A3B (`--model qwen4-35b-a3b`)
 
-`RadixArk/Qwen4-35B-A3B-NVFP4` ships all 256 routed experts in NVFP4 with static
-`input_scale`s and its PLE n-gram table in FP8, while keeping its 30 Gated
-DeltaNet layers, 10 full-attention QSA layers, shared experts, mHC highway, and
-`lm_head` in BF16. Because BF16 dense projections leave a large fraction of GB10
-decode bandwidth on the table, `qwen4-35b-a3b` uses `--mode` (`MODE` in `.env`)
-to separate zero-requant target fidelity from full GB10 hardware acceleration:
+Official BF16 `Qwen/Qwen4-35B-A3B` is 113.65 GB on disk and does not fit
+natively on a single 128 GB DGX Spark, so `qwen4-35b-a3b` pairs `--mode`
+(`MODE` in `.env`) with the matching single-Spark checkpoint to cleanly
+separate **official unmodified Qwen weights** from **full GB10 NVFP4 + MXFP8
+acceleration**:
 
-- **`--mode strict`**: Zero load-time requantization of target weights. Forces
+- **`--mode strict` (Official Weights)**: Downloads and serves Alibaba Cloud's
+  official [`Qwen/Qwen4-35B-A3B-FP8`](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8)
+  checkpoint unchanged (zero target weight requantization). Forces
   `--attn-proj-dtype=bf16`, `ATLAS_QWEN4EXP_BF16_TO_MXFP8=0`,
-  `ATLAS_QWEN4EXP_FP8_GDN=0`, and checkpoint BF16 `lm_head`, keeping GDN, QSA
-  full-attention, shared experts, and `lm_head` in checkpoint BF16 alongside
-  native NVFP4 routed experts, native FP8 PLE, pure BF16 KV, and exact-verified
-  DFlash2 (`ATLAS_DFLASH_CONF_WIDTH=1`).
-- **`--mode spark` (default)**: Keeps native NVFP4 routed experts, native FP8
-  PLE, mHC highway, and pure BF16 KV intact while enabling load-time
-  BF16→MXFP8 conversion for GDN, QSA full-attention, and shared-expert
-  projections (`ATLAS_QWEN4EXP_BF16_TO_MXFP8=1`, `ATLAS_QWEN4EXP_PREFILL_W8A8=1`,
+  `ATLAS_QWEN4EXP_FP8_GDN=0`, and checkpoint BF16 `lm_head`, keeping all 256
+  routed experts in official block-128 FP8 (persistent FP8 TC3 decode/verify
+  rows + native SM120 W8A8 prefill), resident FP8 PLE, and GDN, QSA
+  full-attention, shared experts (`bf16_gemv_m32`), and `lm_head` in unmodified
+  BF16 alongside pure BF16 KV (~1.39M–1.41M tokens at util 0.85) and
+  exact-verified DFlash2 (`ATLAS_DFLASH_CONF_WIDTH=1`). Use `qwen4`,
+  `qwen4-swarm`, or `qwen4-max` with `--mode strict` (`qwen4-saver`'s 0.65
+  budget is sized for NVFP4).
+- **`--mode spark` (default)**: Downloads and serves
+  [`RadixArk/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
+  (native ModelOpt NVFP4 routed experts + native FP8 PLE + mHC highway + pure
+  BF16 KV, 2.11M tokens at util 0.85) with load-time BF16→MXFP8 conversion for
+  GDN, QSA full-attention, and shared-expert projections
+  (`ATLAS_QWEN4EXP_BF16_TO_MXFP8=1`, `ATLAS_QWEN4EXP_PREFILL_W8A8=1`,
   `ATLAS_QWEN4EXP_MXFP8_DECODE=1`, `ATLAS_QWEN4EXP_MXFP8_SHARED=1`) plus
-  per-row FP8 `lm_head` (`--lm-head-dtype=fp8`) so prefill, decode, and
-  high-concurrency verify run on SM120 MXFP8 tensor cores and halve dense
-  weight bandwidth (freeing ~1.9 GB for KV).
+  per-row FP8 `lm_head` (`--lm-head-dtype=fp8`) so prefill, decode, and 48-way
+  verify run on SM120 FP4/MXFP8 tensor cores.
 
 Both modes isolate their optional on-disk prefix caches under separate
 subdirectories (`qwen4-strict/` and `qwen4-spark/`), reject precision flags
 hardcoded in profiles, and keep DFlash2 exact verification on. See
 [`results/2026-12-04-qwen4-35b-a3b/RESULT.md`](../results/2026-12-04-qwen4-35b-a3b/RESULT.md)
-for the measured speed, prompt-logprob NLL delta, and quality comparison between
-`strict` and `spark`.
+for the measured speed, prompt-logprob NLL delta vs official FP8, and quality
+comparison between `strict` and `spark`.
