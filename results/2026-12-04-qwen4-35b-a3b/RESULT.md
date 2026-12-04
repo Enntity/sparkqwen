@@ -48,42 +48,58 @@ needles, short + 32K prompt-logprob fidelity, and C1/C2/C4/C8 concurrency).
 
 ## SparkModelBench v2 head-to-head
 
-Reference comparison against the published TensorFold Native v1.3.8 receipt
-(`qwen4-35b-drowzeys-tf138`, measured on `RadixArk/Qwen4-35B-A3B-NVFP4` and the
-same DFlash2 drafter on one DGX Spark, `CONTEXT=262144`, 8 parallel streams,
-`--prompt-cache-gib 0`, recorded in `enntity/sparkmodelbench`). Decode numbers
-are medians of 5 runs; prefill numbers are medians of 3 cold/warm pairs per
-depth; concurrency numbers are medians of 3 rounds per width; staggered C4 is
-the median of 3 measured rounds after 1 warmup; RigMark Quality is `n=1` per
-task (300 s cap); needles are 24 queries (6 per depth); fidelity covers 55,671
-scored tokens (24,205 short mix + 31,466 long 32K).
+Reference comparison against the three published external DGX Spark receipts in
+`Enntity/sparkmodelbench` (all measured on one idle DGX Spark with the same
+`RadixArk/Qwen4-35B-A3B-Dflash2` drafter and `262144` context):
 
-| SparkModelBench v2 metric | SparkQwen 0.9.0 (`spark`) | SparkQwen 0.9.0 (`strict`) | TensorFold Native v1.3.8 |
-|---|---:|---:|---:|
-| Weights / KV cache | Enntity GPTQ NVFP4 · Native MXFP8 · BF16 KV (2.12M) | Official Qwen FP8 Experts · BF16 Dense · BF16 KV (1.39M) | NVFP4 Experts · BF16 Dense (8×262K) |
-| **SparkIndex (0–100)** | **96.3** | **80.5** | 68.9 |
-| RigMark Quality (12 tasks, `n=1`) | **10/12** (**417.8 s**) | **10/12** (644.9 s) | 9/12 (486.8 s) |
-| 2-hop Needles (16K–128K, 24 queries) | **24/24** (**131.86 s**) | **24/24** (173.98 s) | **24/24** (478.72 s) |
-| Fidelity · short mix NLL (24,205 tok) | 1.32521 (`+0.00959` vs official FP8) | **1.31562** (official FP8 anchor) | *unsupported (HTTP 400)* |
-| Fidelity · long 32K NLL (31,466 tok) | 0.61269 (`+0.00544` vs official FP8) | **0.60725** (official FP8 anchor) | *unsupported (HTTP 400)* |
-| Fidelity · overall NLL (55,671 tok, 0 non-finite) | 0.92249 (`+0.00725`; `0.91917` W4A16) | **0.91524** (anchor) | *unsupported* |
-| Code decode (median tok/s, gates) | **128.96** (4/5) | 80.86 (**5/5**) | 111.74 (**5/5**) |
-| Prose decode (median tok/s, gates) | **78.50** (5/5) | 46.74 (5/5) | 59.82 (5/5) |
-| Structured decode (median tok/s, gates) | **225.15** (5/5) | 120.09 (5/5) | 179.85 (5/5) |
-| Cold prefill 8K / 32K / 64K / 128K (tok/s) | **5,362 / 5,448 / 5,191 / 4,549** | 3,900 / 4,025 / 3,888 / 3,527 | *failed (`cache_salt` 400)*¹ |
-| Immediate replay 8K / 32K / 64K / 128K (TTFT) | **0.08 / 0.08 / 0.09 / 0.11 s** | 0.10 / 0.11 / 0.12 / 0.13 s | *unsupported* |
-| Immediate replay 128K effective rate (tok/s) | **1,236,155** | 993,391 | *unsupported* |
-| Staggered C4 (4×16K) median wall | **26.69 s** | 40.56 s | 30.31 s |
-| Staggered C4 Stream-0 TTFT / max visible gap | **3.10 s** / **0.81 s** | 4.34 s / 1.16 s | 4.63 s / 14.01 s |
-| Concurrency C1 / C2 / C4 / C8 agg (tok/s) | **98.52 / 147.53 / 223.19 / 312.07** | 66.90 / 85.06 / 110.57 / 152.18 | 88.94 / 128.90 / 189.50 / 197.57 |
+- **Basalt 0.6.2 (`qwen4-35b-a3b-maxrio9-basalt`):** `Maxrio9/Qwen4-Basalt-NVFP4`
+  (`949e5e2d`, `Maxrio9/basalt` `qwen4-nvfp4-gb10` @ `d77c9e3c4a`) serving
+  `jesdga/Qwen4-35B-A3B-Basalt` (`4c3f4dbf3b`, NVFP4 experts, Q6_K+int8 dense,
+  Q8_0 PLE/head), `--kv int8`, `--prompt-cache 0`, `--answer-room 0`, 8×262K
+  slots.
+- **SGLang 0.5.24 (`qwen4-35b-a3b-sojufx-sglang`):**
+  `sojufx/Qwen4-35B-A3B-NVFP4-DGX-Spark-Recipe` (`a1c29d19`,
+  `lmsysorg/sglang@sha256:ee7b5f2e...4eefaf`) serving
+  `RadixArk/Qwen4-35B-A3B-NVFP4`, `MAX_RUNNING=4`, 845K BF16 KV, radix prefix
+  cache enabled.
+- **TensorFold Native v1.3.8 (`qwen4-35b-drowzeys-tf138`):**
+  `drowzeys/keys-TF-Qwen4-35B-NVFP4-DFlash2-DGX-Spark` (`439809d`) serving
+  `RadixArk/Qwen4-35B-A3B-NVFP4`, 8 parallel streams, `--prompt-cache-gib 0`.
 
-¹ TensorFold Native v1.3.8 rejected RigMark's `cache_salt` field with HTTP 400.
-Its published leaderboard entry records an auxiliary no-salt `/v1/completions`
-probe of 4,035 / 3,894 / 3,763 / 3,552 tok/s at 8K / 32K / 64K / 128K. Against
-those no-salt numbers, `spark` is +28% to +40% faster, and Official FP8 `strict`
-matches TensorFold Native NVFP4 at 8K/128K and beats it by +3.3% to +3.4% at
-32K/64K despite serving unmodified FP8 routed experts and BF16 dense
-projections.
+Decode numbers are medians of 5 runs; prefill numbers are medians of 3 cold/warm
+pairs per depth; concurrency numbers are medians of 3 rounds per width;
+staggered C4 is the median of 3 measured rounds after 1 warmup; RigMark Quality
+is `n=1` per task (300 s cap); needles are 24 queries (6 per depth); fidelity
+covers 55,671 scored tokens (24,205 short mix + 31,466 long 32K).
+
+| SparkModelBench v2 metric | SparkQwen 0.9.0 (`spark`) | SparkQwen 0.9.0 (`strict`) | Basalt 0.6.2 (`Maxrio9/Nipale`) | SGLang 0.5.24 (`sojufx`) | TensorFold v1.3.8 (`drowzeys`) |
+|---|---:|---:|---:|---:|---:|
+| Weights / KV cache | Enntity NVFP4 · MXFP8 · BF16 KV (2.12M) | Official FP8 · BF16 · BF16 KV (1.39M) | `jesdga` NVFP4 · Q6_K/Q8_0 · INT8 KV | RadixArk NVFP4 · BF16 KV (845K) | RadixArk NVFP4 · BF16 (8×262K) |
+| **SparkIndex (0–100)** | **93.4** | **78.8** | 74.4 | 72.0 | 66.5 |
+| RigMark Quality (12 tasks, `n=1`) | **10/12** (417.8 s) | **10/12** (644.9 s) | **10/12** (**305.2 s**) | 9/12 (434.8 s) | 9/12 (486.8 s) |
+| 2-hop Needles (16K–128K, 24 queries) | **24/24** (**131.86 s**) | **24/24** (173.98 s) | **24/24** (405.66 s) | **24/24** (211.70 s) | **24/24** (478.72 s) |
+| Fidelity · short mix NLL (24,205 tok) | 1.32521 (`+0.00959`) | **1.31562** (anchor) | *unsupported* | 1.31721 (`+0.00159`) | *unsupported* |
+| Fidelity · long 32K NLL (31,466 tok) | 0.61269 (`+0.00544`) | **0.60725** (anchor) | *unsupported* | *skipped*² | *unsupported* |
+| Fidelity · overall NLL (55,671 tok, 0 non-finite) | 0.92249 (`+0.00725`; `0.91917` W4A16) | **0.91524** (anchor) | *unsupported* | 1.31721 *(short only)* | *unsupported* |
+| Code decode (median tok/s, gates) | 128.96 (4/5) | 80.86 (**5/5**) | **170.96** (4/5) | 102.22 (**5/5**) | 111.74 (**5/5**) |
+| Prose decode (median tok/s, gates) | 78.50 (5/5) | 46.74 (5/5) | **92.74** (5/5) | 53.45 (5/5) | 59.82 (5/5) |
+| Structured decode (median tok/s, gates) | 225.15 (5/5) | 120.09 (5/5) | **274.36** (5/5) | 160.18 (5/5) | 179.85 (5/5) |
+| Cold prefill 8K / 32K / 64K / 128K (tok/s) | **5,362 / 5,448 / 5,191 / 4,549** | 3,900 / 4,025 / 3,888 / 3,527 | *failed (400 str-only)*¹ | 4,065 / 4,129 / 4,065 / 3,872 | *failed (`cache_salt` 400)*¹ |
+| Immediate replay 8K / 32K / 64K / 128K (TTFT) | **0.08 / 0.08 / 0.09 / 0.11 s** | 0.10 / 0.11 / 0.12 / 0.13 s | *unsupported* (`--prompt-cache 0`) | 2.08 / 7.96 / 16.15 / 33.46 s (`0` hit) | *unsupported* |
+| Immediate replay 128K effective rate (tok/s) | **1,236,155** | 993,391 | *unsupported* | 3,918 | *unsupported* |
+| Staggered C4 (4×16K) median wall | 26.69 s | 40.56 s | **25.58 s** | 32.38 s | 30.31 s |
+| Staggered C4 Stream-0 TTFT / max visible gap | **3.10 s** / **0.81 s** | 4.34 s / 1.16 s | 4.21 s / 12.58 s | 7.93 s / 9.98 s | 4.63 s / 14.01 s |
+| Concurrency C1 / C2 / C4 / C8 agg (tok/s) | 98.52 / 147.53 / **223.19** / **312.07** | 66.90 / 85.06 / 110.57 / 152.18 | **132.61** / **153.94** / 196.28 / 201.84 | 81.81 / 125.75 / 190.89 / 185.57 | 88.94 / 128.90 / 189.50 / 197.57 |
+
+¹ RigMark's exact-depth token-ID prefill failed with HTTP 400 on Basalt
+(`/v1/completions` accepts string prompts only) and TensorFold (rejects
+`cache_salt`). Their published leaderboard entries record auxiliary
+`/v1/completions` cold prefill probes of **4,213 / 4,365 / 4,317 / 4,146** tok/s
+(Basalt) and **4,035 / 3,894 / 3,763 / 3,552** tok/s (TensorFold) at 8K / 32K /
+64K / 128K. Against those probes, `spark` is +10% to +27% faster than Basalt
+and +28% to +40% faster than TensorFold. ² SGLang skipped the 32K prompt-logprob
+lane because materializing ~32 GiB of unchunked logits exceeded `22.6 GiB`
+`MemAvailable` on the unified-memory host.
 
 ## Strict vs Spark trade-off and limits
 

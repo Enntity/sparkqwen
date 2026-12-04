@@ -20,15 +20,17 @@ Spark mode and Alibaba Cloud's official unmodified
 (Apache-2.0) in `--mode strict`, both with
 [RadixArk/Qwen4-35B-A3B-Dflash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)
 and four validated profiles (`qwen4`, `qwen4-swarm`, `qwen4-max`, and
-`qwen4-saver`). On [SparkModelBench v2](https://enntity.github.io/sparkmodelbench/),
-`qwen4` scores **SparkIndex 96.3** in Spark mode (**10/12** quality tying
-Official FP8, **128.96** code / **78.50** prose / **225.15** structured tok/s,
-**223.19** C4 / **312.07** C8 aggregate, **5,362–5,448** cold prefill,
-**0.08–0.11 s** replay, **26.69 s** staggered C4 with **0.81 s** max gap,
-**24/24** 2-hop needles in 131.86 s, and +0.0073 nats/token overall NLL vs
-Official Qwen FP8) and **80.5** in Official Weights Strict mode (**10/12**
-quality, **15/15** decode gates, **80.86 / 46.74 / 120.09** tok/s,
-**3,900–4,025** cold prefill, **0.10–0.13 s** replay, **1.39M** pure BF16 KV):
+`qwen4-saver`). On [SparkModelBench v2](https://enntity.github.io/sparkmodelbench/)
+(5-way `Qwen4-35B-A3B` field alongside Basalt 0.6.2, SGLang 0.5.24, and
+TensorFold Native v1.3.8), `qwen4` scores **SparkIndex 93.4** in Spark mode
+(**10/12** quality tying Official FP8, **128.96** code / **78.50** prose /
+**225.15** structured tok/s, **223.19** C4 / **312.07** C8 aggregate,
+**5,362–5,448** cold prefill, **0.08–0.11 s** replay, **26.69 s** staggered C4
+with **0.81 s** max gap, **24/24** 2-hop needles in 131.86 s, and +0.0073
+nats/token overall NLL vs Official Qwen FP8) and **78.8** in Official Weights
+Strict mode (**10/12** quality, **15/15** decode gates, **80.86 / 46.74 /
+120.09** tok/s, **3,900–4,025** cold prefill, **0.10–0.13 s** replay, **1.39M**
+pure BF16 KV):
 [Qwen4-35B-A3B receipts](results/2026-12-04-qwen4-35b-a3b/RESULT.md).
 
 Version 0.8.0 unified **Qwen3.8-Flash-Next (TP=2)** and **Qwen3.8-27B (TP=1)**
@@ -562,29 +564,37 @@ deadband; `+0.00393` nats/token under W4A16).
 ### Qwen4-35B-A3B (1× DGX Spark, TP=1, SparkModelBench v2)
 
 Measured on 2026-12-04 (`qwen4` default profile, `Enntity/atlas` `cdf3820e4`,
-RigMark 1.3.0, low reasoning effort, temperature 0) against TensorFold Native
-v1.3.8 (`qwen4-35b-drowzeys-tf138`, RadixArk NVFP4 + DFlash2):
+RigMark 1.3.0, low reasoning effort, temperature 0) against all three published
+external DGX Spark `Qwen4-35B-A3B` recipes on
+[SparkModelBench v2](https://enntity.github.io/sparkmodelbench/): Basalt 0.6.2
+(`qwen4-35b-a3b-maxrio9-basalt`, `jesdga` NVFP4 + Q6_K/Q8_0 + INT8 KV +
+DFlash2), SGLang 0.5.24 (`qwen4-35b-a3b-sojufx-sglang`, RadixArk NVFP4 +
+BF16 KV + DFlash2), and TensorFold Native v1.3.8 (`qwen4-35b-drowzeys-tf138`,
+RadixArk NVFP4 + DFlash2):
 
-| SparkModelBench v2 metric | SparkQwen 0.9.0 (`spark`) | SparkQwen 0.9.0 (`strict`) | TensorFold Native v1.3.8 |
-|---|---:|---:|---:|
-| Weights / KV cache | Enntity GPTQ NVFP4 · Native MXFP8 · BF16 KV (2.12M) | Official Qwen FP8 · BF16 Dense · BF16 KV (1.39M) | NVFP4 · BF16 Dense (8×262K) |
-| **SparkIndex (0–100)** | **96.3** | **80.5** | 68.9 |
-| RigMark Quality (12 tasks, `n=1`) | **10/12** (**417.8 s**) | **10/12** (644.9 s) | 9/12 (486.8 s) |
-| 2-hop Needles (16K–128K, 24 queries) | **24/24** (**131.86 s**) | **24/24** (173.98 s) | **24/24** (478.72 s) |
-| Distribution fidelity · short / 32K NLL | 1.3252 / 0.6127 (`+0.0096` / `+0.0054`) | **1.3156 / 0.6073** (official FP8 anchor) | *unsupported (HTTP 400)* |
-| Code / prose / structured decode (tok/s) | **128.96** (4/5) / **78.50** / **225.15** | 80.86 (**5/5**) / 46.74 / 120.09 | 111.74 (**5/5**) / 59.82 / 179.85 |
-| Cold prefill 8K / 32K / 64K / 128K (tok/s) | **5,362 / 5,448 / 5,191 / 4,549** | 3,900 / 4,025 / 3,888 / 3,527 | 4,035 / 3,894 / 3,763 / 3,552¹ |
-| Immediate replay 8K / 32K / 64K / 128K (TTFT) | **0.08 / 0.08 / 0.09 / 0.11 s** | 0.10 / 0.11 / 0.12 / 0.13 s | *unsupported* |
-| Staggered C4 (4×16K) wall / S0 TTFT / gap | **26.69 s** / **3.10 s** / **0.81 s** | 40.56 s / 4.34 s / 1.16 s | 30.31 s / 4.63 s / 14.01 s |
-| Concurrency C1 / C2 / C4 / C8 agg (tok/s) | **98.52 / 147.53 / 223.19 / 312.07** | 66.90 / 85.06 / 110.57 / 152.18 | 88.94 / 128.90 / 189.50 / 197.57 |
+| SparkModelBench v2 metric | SparkQwen 0.9.0 (`spark`) | SparkQwen 0.9.0 (`strict`) | Basalt 0.6.2 (`Maxrio9/Nipale`) | SGLang 0.5.24 (`sojufx`) | TensorFold v1.3.8 (`drowzeys`) |
+|---|---:|---:|---:|---:|---:|
+| Weights / KV cache | Enntity NVFP4 · MXFP8 · BF16 KV (2.12M) | Official FP8 · BF16 · BF16 KV (1.39M) | `jesdga` NVFP4 · Q6_K/Q8_0 · INT8 KV | RadixArk NVFP4 · BF16 KV (845K) | RadixArk NVFP4 · BF16 (8×262K) |
+| **SparkIndex (0–100)** | **93.4** | **78.8** | 74.4 | 72.0 | 66.5 |
+| RigMark Quality (12 tasks, `n=1`) | **10/12** (417.8 s) | **10/12** (644.9 s) | **10/12** (**305.2 s**) | 9/12 (434.8 s) | 9/12 (486.8 s) |
+| 2-hop Needles (16K–128K, 24 queries) | **24/24** (**131.86 s**) | **24/24** (173.98 s) | **24/24** (405.66 s) | **24/24** (211.70 s) | **24/24** (478.72 s) |
+| Fidelity · short / 32K NLL | 1.3252 / 0.6127 (`+0.0096` / `+0.0054`) | **1.3156 / 0.6073** (anchor) | *unsupported* | 1.3172 / *32K skip*² | *unsupported* |
+| Code / prose / structured decode (tok/s) | 128.96 (4/5) / 78.50 / 225.15 | 80.86 (**5/5**) / 46.74 / 120.09 | **170.96** (4/5) / **92.74** / **274.36** | 102.22 (**5/5**) / 53.45 / 160.18 | 111.74 (**5/5**) / 59.82 / 179.85 |
+| Cold prefill 8K / 32K / 64K / 128K (tok/s) | **5,362 / 5,448 / 5,191 / 4,549** | 3,900 / 4,025 / 3,888 / 3,527 | 4,213 / 4,365 / 4,317 / 4,146¹ | 4,065 / 4,129 / 4,065 / 3,872 | 4,035 / 3,894 / 3,763 / 3,552¹ |
+| Immediate replay 8K / 32K / 64K / 128K (TTFT) | **0.08 / 0.08 / 0.09 / 0.11 s** | 0.10 / 0.11 / 0.12 / 0.13 s | *unsupported* (`--prompt-cache 0`) | 2.08 / 7.96 / 16.15 / 33.46 s (`0` hit) | *unsupported* |
+| Staggered C4 (4×16K) wall / S0 TTFT / gap | 26.69 s / **3.10 s** / **0.81 s** | 40.56 s / 4.34 s / 1.16 s | **25.58 s** / 4.21 s / 12.58 s | 32.38 s / 7.93 s / 9.98 s | 30.31 s / 4.63 s / 14.01 s |
+| Concurrency C1 / C2 / C4 / C8 agg (tok/s) | 98.52 / 147.53 / **223.19** / **312.07** | 66.90 / 85.06 / 110.57 / 152.18 | **132.61** / **153.94** / 196.28 / 201.84 | 81.81 / 125.75 / 190.89 / 185.57 | 88.94 / 128.90 / 189.50 / 197.57 |
 
-¹ TensorFold Native v1.3.8 rejected RigMark's `cache_salt` field; figures are
-its auxiliary no-salt `/v1/completions` probe from the published leaderboard
-entry. Limits: `spark` hit the 8,192-token cap on code decode run 4 (14/15
-gates; Official FP8 `strict` passed 15/15); both `spark` and Official FP8
-`strict` passed **10/12** RigMark Quality tasks (4/4 coding including both Go
-`gofmt` checks) and failed the same two tasks (`statement-redact` and
-`security-boundary`).
+¹ RigMark's exact-depth token-ID prefill failed with HTTP 400 on Basalt
+(`/v1/completions` accepts strings only) and TensorFold (rejects `cache_salt`);
+figures are the auxiliary `/v1/completions` cold prefill probes from their
+published leaderboard entries. ² SGLang skipped the 32K prompt-logprob lane
+because ~32 GiB unchunked logits exceeded `22.6 GiB` `MemAvailable` on GB10.
+Limits: both `spark` and Basalt hit the 8,192-token cap on one code decode run
+(14/15 gates; Official FP8 `strict`, SGLang, and TensorFold passed 15/15);
+`spark`, Official FP8 `strict`, and Basalt all passed **10/12** RigMark Quality
+tasks (4/4 coding including both Go `gofmt` checks) and failed `statement-redact`
+and `security-boundary`.
 [Full receipts and SHA256SUMS](results/2026-12-04-qwen4-35b-a3b/RESULT.md).
 
 In the 48-simultaneous swarm stress run on `qwen4-swarm` (`spark` mode), 48
