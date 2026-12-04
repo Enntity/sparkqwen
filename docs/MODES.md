@@ -56,14 +56,17 @@ acceleration**:
   `qwen4-swarm`, or `qwen4-max` with `--mode strict` (`qwen4-saver`'s 0.65
   budget is sized for NVFP4).
 - **`--mode spark` (default)**: Downloads and serves
-  [`RadixArk/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
-  (native ModelOpt NVFP4 routed experts + native FP8 PLE + mHC highway + pure
-  BF16 KV, 2.11M tokens at util 0.85) with load-time BF16→MXFP8 conversion for
-  GDN, QSA full-attention, and shared-expert projections
-  (`ATLAS_QWEN4EXP_BF16_TO_MXFP8=1`, `ATLAS_QWEN4EXP_PREFILL_W8A8=1`,
-  `ATLAS_QWEN4EXP_MXFP8_DECODE=1`, `ATLAS_QWEN4EXP_MXFP8_SHARED=1`) plus
-  per-row FP8 `lm_head` (`--lm-head-dtype=fp8`) so prefill, decode, and 48-way
-  verify run on SM120 FP4/MXFP8 tensor cores.
+  [`Enntity/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/Enntity/Qwen4-35B-A3B-NVFP4)
+  (calibrated from official `Qwen/Qwen4-35B-A3B` BF16: per-expert GPTQ NVFP4
+  routed experts with per-layer max static `input_scale`s + 250 input-calibrated
+  GPTQ MXFP8 GDN, QSA full-attention, and shared-expert projections loaded
+  natively without runtime requantization + BF16 MoE routers `gate_nvfp4=None` +
+  official resident FP8 PLE + mHC highway + pure BF16 KV, ~2.12M tokens at util
+  0.85) with SM120 MXFP8 W8A8 prefill, `mxfp8_gemv_tc` decode, and per-row FP8
+  `lm_head` (`--lm-head-dtype=fp8`, `ATLAS_QWEN4EXP_PREFILL_W8A8=1`,
+  `ATLAS_QWEN4EXP_MXFP8_DECODE=1`, `ATLAS_QWEN4EXP_MXFP8_SHARED=1`,
+  `ATLAS_QWEN4EXP_BF16_TO_MXFP8=1` as fallback for BF16-dense NVFP4 checkpoints)
+  so prefill, decode, and 48-way verify run on SM120 FP4/MXFP8 tensor cores.
 
 Both modes isolate their optional on-disk prefix caches under separate
 subdirectories (`qwen4-strict/` and `qwen4-spark/`), reject precision flags

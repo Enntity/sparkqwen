@@ -110,10 +110,12 @@ taps, and tool-parser fixes for the `H=2048`/`I=512` shape:
   32, and 36, matching the drafter's training distribution instead of an
   unweighted 4-stream mean) across prefill, `prefill_multi`, single decode, and
   batched verify (`ATLAS_QWEN4EXP_DFLASH_TAP=mean` opts back out).
-- Opt-in load-time BF16→MXFP8 conversion (`ATLAS_QWEN4EXP_BF16_TO_MXFP8=1`,
-  enabled only under `--mode spark`) feeding SM120 cuBLASLt W8A8 prefill and
-  wide rows, `mxfp8_gemv_tc` decode, and fused gated-RMSNorm / sigmoid-gate
-  MXFP8 epilogues (`mxfp8_fused_epilogue.cu`).
+- Native calibrated MXFP8 GDN, QSA full-attention, and shared-expert loading
+  for `Enntity/Qwen4-35B-A3B-NVFP4` (with `ATLAS_QWEN4EXP_BF16_TO_MXFP8=1`
+  retained as load-time fallback for BF16-dense NVFP4 checkpoints under
+  `--mode spark`), feeding SM120 cuBLASLt W8A8 prefill and wide rows,
+  `mxfp8_gemv_tc` decode, fused gated-RMSNorm / sigmoid-gate MXFP8 epilogues
+  (`mxfp8_fused_epilogue.cu`), and BF16 MoE routers (`gate_nvfp4=None`).
 - High-concurrency C=48 roofline path (`ATLAS_QWEN4EXP_WIDE_FAST=1`): 48-seq
   single-launch fused GDN decode/verify (`qwen4_gdn_rows48.cu`), zero-spill
   wide FP8 `lm_head` (`fp8_gemv_m64` / `fp8_gemv_m128` in `fp8_gemv_wide.cu`,

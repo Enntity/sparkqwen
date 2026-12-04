@@ -63,12 +63,14 @@ nvidia/Qwen3.8-Flash-Next-NVFP4 remain under their publisher's licenses; see
 docs/LICENSING.md.
 
 The single-Spark Qwen4-35B-A3B variant (./start.sh --model qwen4-35b-a3b)
-downloads RadixArk/Qwen4-35B-A3B-NVFP4 at commit
-7d83fac3c8f038eebf69d6373e332853fb5001a7 in Spark mode (default; experts-only
-NVFP4 quantization of Qwen/Qwen4-35B-A3B by the Qwen team, Alibaba Cloud),
-Qwen/Qwen4-35B-A3B-FP8 at commit 4d35041fcd017a5608bd83bb65388757919d029c in
-Strict mode (--mode strict; official block-128 FP8 release by the Qwen team,
-Alibaba Cloud), and RadixArk/Qwen4-35B-A3B-Dflash2 at commit
+downloads Enntity/Qwen4-35B-A3B-NVFP4 at commit
+1b897f6298f069b4c738eed6fb00499cdb82ea90 in Spark mode (default; Enntity's
+calibrated ModelOpt GPTQ NVFP4 + MXFP8 quantization of Qwen/Qwen4-35B-A3B by
+the Qwen team, Alibaba Cloud, with official FP8 PLE shards from
+Qwen/Qwen4-35B-A3B-FP8), Qwen/Qwen4-35B-A3B-FP8 at commit
+4d35041fcd017a5608bd83bb65388757919d029c in Strict mode (--mode strict;
+official block-128 FP8 release by the Qwen team, Alibaba Cloud), and
+RadixArk/Qwen4-35B-A3B-Dflash2 at commit
 cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7 (DFlash2 drafter), all distributed
 under the Apache License 2.0.
 

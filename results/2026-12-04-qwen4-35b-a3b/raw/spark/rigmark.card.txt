@@ -12,9 +12,9 @@
 ├─ SINGLE STREAM ────────────────────────────────────────────────────────┤
 │                                                                        │
 │  WORKLOAD         tok/s       Range tok/s   Last (s)    Checks         │
-│  PROSE             75.7         74.8–78.2       18.4     ✓ 5/5         │
-│  CODE             128.1       120.9–136.2       38.5     ✗ 4/5         │
-│  STRUCTURED*      215.6       213.4–220.7        3.8     ✓ 5/5         │
+│  PROSE             78.5         76.5–82.4       20.7     ✓ 5/5         │
+│  CODE             129.0       120.4–144.2       38.5     ✗ 4/5         │
+│  STRUCTURED*      225.2       217.7–227.1        4.5     ✓ 5/5         │
 │                                                                        │
 │  * Predictable JSON ceiling; not general agent performance.            │
 │  Decode medians are estimates; rates include streamed reasoning.       │
@@ -30,20 +30,12 @@
 ├─ APPLIANCE ────────────────────────────────────────────────────────────┤
 │                                                                        │
 │  Hardware: 1x NVIDIA DGX Spark (GB10, 128 GB)                          │
-│  Topology: TP1, single Spark                                           │
-│  Checkpoint: RadixArk/Qwen4-35B-A3B-NVFP4 @ 7d83fac3c8f0               │
-│  Quantisation: Spark mode: native NVFP4 routed experts (256 experts    │
-│    top-8, H=2048, I=512, TC3 persistent decode + CUTLASS SM120 W4A4    │
-│    prefill + fused unpermute/blend), native resident FP8 PLE, load-time│
-│    BF16->MXFP8 GDN/QSA-attention/shared-expert projections (SM120      │
-│    cuBLASLt W8A8 prefill & wide rows + mxfp8_gemv_tc decode + fused    │
-│    gated-RMSNorm/sigmoid-gate MXFP8 epilogues), per-row FP8 lm_head    │
-│    (--lm-head-dtype=fp8, zero-spill fp8_gemv_m32/m64/m128), transposed │
-│    GQA=8 tensor-core QSA prefill (qsa_attn_gqa8), slab-512 fused mHC   │
-│    post-stage-inject, 48-seq fused GDN rows, pure BF16 KV cache        │
+│  Topology: TP=1 single DGX Spark                                       │
+│  Checkpoint: Enntity--Qwen4-35B-A3B-NVFP4 @ local-gptq-2               │
+│  Quantisation: NVFP4-GPTQ (routed MoE) + MXFP8-GPTQ (GDN/QSA/shared) + │
+│    FP8 PLE                                                             │
 │  KV cache: bf16                                                        │
-│  Engine: SparkQwen 0.9.0 (Atlas, Enntity/atlas feat/qwen4-35b-a3b @    │
-│    7727f826f)                                                          │
+│  Engine: SparkQwen 0.9.0 (Enntity/atlas feat/qwen4-35b-a3b @ cdf3820e4)│
 │                                                                        │
 ├─ SETTINGS ─────────────────────────────────────────────────────────────┤
 │                                                                        │
@@ -55,13 +47,13 @@
 │  Decode: 5 runs, 8192-token cap | Prefill: skipped, 3 pairs            │
 │  Concurrency: skipped, 3 rounds, 256-token cap; workload code          │
 │  Cache isolation: random-salt-per-pair                                 │
-│  Comparison ID: qwen4-35b-a3b-sparkqwen                                │
+│  Comparison ID: qwen4-enntity-gptq                                     │
 │                                                                        │
 ├─ RECEIPT ──────────────────────────────────────────────────────────────┤
 │                                                                        │
 │  SOURCE     git:946394fa53db  •  clean                                 │
 │  RIGMARK RELEASE: ahead of v0.0.4 (unreleased checkout)                │
-│  JSON sha256:b71efba2fa1b6b96…                                         │
+│  JSON sha256:ae62b59365e9f69d…                                         │
 │  SHARE THE CARD • LINK THE JSON RECEIPT • #RIGMARK                     │
 │  github.com/alexellis/rigmark                                          │
 │                                                                        │

@@ -25,7 +25,7 @@ def flag(argv, name):
 
 
 class SingleSparkQwen4(unittest.TestCase):
-    MODEL = '/models/RadixArk--Qwen4-35B-A3B-NVFP4'
+    MODEL = '/models/Enntity--Qwen4-35B-A3B-NVFP4'
     DRAFT = '/models/RadixArk--Qwen4-35B-A3B-Dflash2'
 
     def launch(self, profile_name='qwen4', **env):
@@ -226,8 +226,8 @@ class SingleSparkQwen4(unittest.TestCase):
 
     def test_qwen4_checkpoint_pin_and_attribution(self):
         pin = json.loads((HERE/'checkpoint-qwen4.json').read_text())
-        self.assertEqual(pin['repository'], 'RadixArk/Qwen4-35B-A3B-NVFP4')
-        self.assertEqual(pin['revision'], '7d83fac3c8f038eebf69d6373e332853fb5001a7')
+        self.assertEqual(pin['repository'], 'Enntity/Qwen4-35B-A3B-NVFP4')
+        self.assertEqual(pin['revision'], '1b897f6298f069b4c738eed6fb00499cdb82ea90')
         self.assertEqual(pin['base_model'], 'Qwen/Qwen4-35B-A3B')
         self.assertEqual(pin['license'], 'apache-2.0')
         self.assertEqual(pin['served_model_name'], 'qwen4-35b-a3b-atlas')
@@ -242,7 +242,7 @@ class SingleSparkQwen4(unittest.TestCase):
         for doc in ('NOTICE', 'docs/LICENSING.md', 'README.md'):
             text = ' '.join((ROOT/doc).read_text().split())
             with self.subTest(doc=doc):
-                self.assertIn('RadixArk/Qwen4-35B-A3B-NVFP4', text)
+                self.assertIn('Enntity/Qwen4-35B-A3B-NVFP4', text)
                 self.assertIn('Qwen/Qwen4-35B-A3B-FP8', text)
                 self.assertIn('RadixArk/Qwen4-35B-A3B-Dflash2', text)
                 self.assertIn('Qwen/Qwen4-35B-A3B', text)
@@ -260,7 +260,7 @@ class SingleSparkQwen4(unittest.TestCase):
             default = subprocess.run(['bash', str(HERE/'start-qwen4.sh'), 'status'],
                                      capture_output=True, text=True, env=env)
             self.assertEqual(default.returncode, 0, default.stderr)
-            self.assertIn('RadixArk/Qwen4-35B-A3B-NVFP4 @ 7d83fac3c8f038eebf69d6373e332853fb5001a7'
+            self.assertIn('Enntity/Qwen4-35B-A3B-NVFP4 @ 1b897f6298f069b4c738eed6fb00499cdb82ea90'
                           ' as qwen4-35b-a3b-atlas (mode spark)', default.stdout)
             self.assertIn('RadixArk/Qwen4-35B-A3B-Dflash2 @ cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7',
                           default.stdout)

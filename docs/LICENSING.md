@@ -105,9 +105,10 @@ the checkpoint's weights; it stays on your Sparks and falls under the same
 terms.
 
 The single-Spark Qwen4-35B-A3B variant (`--model qwen4-35b-a3b`) downloads
-[`RadixArk/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
-at commit `7d83fac3c8f0` in Spark mode (default; experts-only ModelOpt NVFP4
-quantization of [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B)),
+[`Enntity/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/Enntity/Qwen4-35B-A3B-NVFP4)
+at commit `1b897f6298f0` in Spark mode (default; Enntity's calibrated ModelOpt
+GPTQ NVFP4 + MXFP8 quantization of [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B),
+carrying the official FP8 PLE shards from `Qwen/Qwen4-35B-A3B-FP8`),
 official [`Qwen/Qwen4-35B-A3B-FP8`](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8)
 at commit `4d35041fcd01` in Strict mode (`--mode strict`; published directly by
 Alibaba Cloud / Qwen), and the DFlash2 drafter

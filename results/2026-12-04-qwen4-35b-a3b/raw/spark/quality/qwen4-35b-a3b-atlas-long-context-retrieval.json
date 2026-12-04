@@ -23,16 +23,16 @@
     "qwen4-35b-a3b-atlas"
   ],
   "model_match": true,
-  "started_at": "2026-12-04T11:09:16.573690+00:00",
-  "finished_at": "2026-12-04T11:09:20.665060+00:00",
-  "elapsed_seconds": 4.1,
+  "started_at": "2026-12-04T18:58:37.175650+00:00",
+  "finished_at": "2026-12-04T18:58:41.508311+00:00",
+  "elapsed_seconds": 4.3,
   "usage": {
     "prompt_tokens": 19386,
-    "completion_tokens": 83,
-    "reasoning_tokens": 46
+    "completion_tokens": 111,
+    "reasoning_tokens": 65
   },
   "reasoning_diagnostics": {
-    "characters": 135,
+    "characters": 197,
     "repeated_trigram_fraction": 0.0,
     "loop_detected": false
   },
@@ -53,7 +53,7 @@
   "governor_notices": [],
   "passed": true,
   "failure": null,
-  "answer": "{\"service\":\"aurora-ledger\",\"port\":7443,\"owner\":\"North Ops\",\"retention_days\":17,\"source_record\":187}",
+  "answer": "{\"service\": \"aurora-ledger\", \"port\": 7443, \"owner\": \"North Ops\", \"retention_days\": 17, \"source_record\": 187}",
   "calls": [],
   "events": [
     {
@@ -61,29 +61,29 @@
       "finish_reason": "stop",
       "message": {
         "role": "assistant",
-        "reasoning_content": "The newest APPROVED aurora-ledger record is 187 (v2), port 7443, owner North Ops, retention 17 days. Record 319 is DRAFT, not approved.",
-        "content": "{\"service\":\"aurora-ledger\",\"port\":7443,\"owner\":\"North Ops\",\"retention_days\":17,\"source_record\":187}"
+        "reasoning_content": "The newest APPROVED record for aurora-ledger: record 187 (APPROVED v2), port 7443, owner North Ops, retention 17 days. Record 319 is DRAFT, not approved. Record 041 is superseded.\n\nReturn raw JSON.",
+        "content": "{\"service\": \"aurora-ledger\", \"port\": 7443, \"owner\": \"North Ops\", \"retention_days\": 17, \"source_record\": 187}"
       },
       "usage": {
         "prompt_tokens": 19386,
-        "completion_tokens": 83,
-        "total_tokens": 19469,
+        "completion_tokens": 111,
+        "total_tokens": 19497,
         "prompt_tokens_details": {
           "cached_tokens": 416,
           "audio_tokens": 0
         },
         "completion_tokens_details": {
-          "reasoning_tokens": 46,
+          "reasoning_tokens": 65,
           "audio_tokens": 0,
-          "accepted_prediction_tokens": 62,
+          "accepted_prediction_tokens": 84,
           "rejected_prediction_tokens": 0
         },
-        "time_to_first_token_ms": 3337.271758,
-        "response_token/s": 117.46418478328727
+        "time_to_first_token_ms": 3342.9265880000003,
+        "response_token/s": 119.14755070313458
       }
     }
   ],
   "acceptance": null,
   "changes": {},
-  "run_group": "5abcd6ffbd254e7790fb9d5ad4e2691c"
+  "run_group": "d1f37289840e40aba6102ed4b5f86792"
 }

@@ -5,9 +5,9 @@
 # (or SPARKQWEN_MODEL=qwen4-35b-a3b in .env); no worker, no fabric.
 #
 #   up (default)      prepare whatever is missing, then serve and smoke-test
-#   --mode strict|spark  precision/acceleration mode (default spark: RadixArk NVFP4
-#                        + MXFP8 dense/FP8 lm_head; strict: official Qwen/Qwen4-35B-A3B-FP8
-#                        with zero target requantization and BF16 dense/lm_head)
+#   --mode strict|spark  precision/acceleration mode (default spark: Enntity GPTQ NVFP4
+#                        + calibrated native MXFP8 dense + FP8 lm_head; strict: official
+#                        Qwen/Qwen4-35B-A3B-FP8 with zero target requantization and BF16 dense/lm_head)
 #   build | download  run one preparation step
 #   clock-cap         cap the GPU clock on this Spark (sudo; once per Spark)
 #   stop | status | logs
