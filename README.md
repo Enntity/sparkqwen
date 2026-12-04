@@ -555,7 +555,7 @@ v1.3.8 (`qwen4-35b-drowzeys-tf138`, same checkpoint and drafter):
 | **SparkIndex (0–100)** | **93.0** | **84.4** | 69.1 |
 | RigMark Quality (12 tasks, `n=1`) | 8/12 (280.3 s) | **9/12** (389.0 s) | **9/12** (486.8 s) |
 | 2-hop Needles (16K–128K, 24 queries) | **24/24** (**132.34 s**) | **24/24** (144.94 s) | **24/24** (478.72 s) |
-| Distribution fidelity · short / 32K NLL | **1.3253 / 0.6177** (`-0.0010` / `+0.0012`) | **1.3263 / 0.6165** (anchor) | *unsupported (HTTP 400)* |
+| Distribution fidelity · short / 32K NLL | **1.3253 / 0.6177** (`-0.0010` / `+0.0012`) | **1.3263 / 0.6165** (unmodified NVFP4) | *unsupported (HTTP 400)* |
 | Code / prose / structured decode (tok/s) | **128.07** (4/5) / **75.73** / **215.60** | 99.46 (**5/5**) / 55.39 / 140.00 | 111.74 (**5/5**) / 59.82 / 179.85 |
 | Cold prefill 8K / 32K / 64K / 128K (tok/s) | **5,335 / 5,440 / 5,177 / 4,543** | 4,901 / 4,972 / 4,763 / 4,230 | 4,035 / 3,894 / 3,763 / 3,552¹ |
 | Immediate replay 8K / 32K / 64K / 128K (TTFT) | **0.08 / 0.08 / 0.09 / 0.11 s** | 0.09 / 0.10 / 0.10 / 0.12 s | *unsupported* |

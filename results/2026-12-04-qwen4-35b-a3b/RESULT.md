@@ -44,12 +44,12 @@ short mix + 31,466 long 32K).
 
 | SparkModelBench v2 metric | SparkQwen 0.9.0 (`spark`) | SparkQwen 0.9.0 (`strict`) | TensorFold Native v1.3.8 |
 |---|---:|---:|---:|
-| Weights / KV cache | NVFP4 Experts · MXFP8 Dense · BF16 KV (2.11M) | Official Checkpoint · BF16 KV (2.08M) | NVFP4 Experts · BF16 Dense (8×262K) |
+| Weights / KV cache | NVFP4 Experts · MXFP8 Dense · BF16 KV (2.11M) | NVFP4 Experts · BF16 Dense · BF16 KV (2.08M) | NVFP4 Experts · BF16 Dense (8×262K) |
 | **SparkIndex (0–100)** | **93.0** | **84.4** | 69.1 |
 | RigMark Quality (12 tasks, `n=1`) | 8/12 (280.3 s) | **9/12** (389.0 s) | **9/12** (486.8 s) |
 | 2-hop Needles (16K–128K, 24 queries) | **24/24** (**132.34 s**) | **24/24** (144.94 s) | **24/24** (478.72 s) |
-| Fidelity · short mix NLL (24,205 tok) | **1.32533** (`-0.00096` vs strict) | **1.32629** (anchor) | *unsupported (HTTP 400)* |
-| Fidelity · long 32K NLL (31,466 tok) | **0.61770** (`+0.00119` vs strict) | **0.61651** (anchor) | *unsupported (HTTP 400)* |
+| Fidelity · short mix NLL (24,205 tok) | **1.32533** (`-0.00096` vs strict) | **1.32629** (unmodified NVFP4) | *unsupported (HTTP 400)* |
+| Fidelity · long 32K NLL (31,466 tok) | **0.61770** (`+0.00119` vs strict) | **0.61651** (unmodified NVFP4) | *unsupported (HTTP 400)* |
 | Fidelity · overall NLL (55,671 tok, 0 non-finite) | **0.92537** (`+0.00026`) | **0.92511** | *unsupported* |
 | Code decode (median tok/s, gates) | **128.07** (4/5) | 99.46 (**5/5**) | 111.74 (**5/5**) |
 | Prose decode (median tok/s, gates) | **75.73** (5/5) | 55.39 (5/5) | 59.82 (5/5) |
