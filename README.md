@@ -1,15 +1,36 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <p align="center">
-  <img src="docs/assets/banner.png" alt="SparkQwen 0.9.0: one repo, three models, switched with --model. Qwen4-35B-A3B on one DGX Spark (./start.sh --model qwen4; NVFP4, DFlash2, 1M native; 128.1 tok/s code, 309.8 C8, 5,440 prefill), Qwen3.8-Flash-Next on two DGX Sparks at TP=2 (./start.sh --model flash-next; FP4-Local, native MTP, 262K; 115.4 tok/s code, 284.5 C8, 4,175 prefill), and Qwen3.8-27B on one DGX Spark (./start.sh --model 27b; NVFP4-QAD, DFlash2, 262K; 82.5 tok/s code, 157.9 C8, 1,808 prefill). Atlas engine, prefix cache, tool-call guard on by default. SparkModelBench v2 (tok/s)." width="100%">
+  <img src="docs/assets/banner.png" alt="SparkQwen 0.9.1: one repo, three models, switched with --model. Qwen4-35B-A3B on one DGX Spark (./start.sh --model qwen4; NVFP4, DFlash2, 1M native; 135.2 tok/s code, 358.0 C8, 5,701 prefill), Qwen3.8-Flash-Next on two DGX Sparks at TP=2 (./start.sh --model flash-next; FP4-Local, native MTP, 262K; 115.4 tok/s code, 284.5 C8, 4,175 prefill), and Qwen3.8-27B on one DGX Spark (./start.sh --model 27b; NVFP4-QAD, DFlash2, 262K; 82.5 tok/s code, 157.9 C8, 1,808 prefill). Atlas engine, prefix cache, tool-call guard on by default. SparkModelBench v2 (tok/s)." width="100%">
 </p>
 
 # SparkQwen
 
-**SparkQwen 0.9.0** · [Versioning](docs/VERSIONING.md). Run `./start.sh --version`
+**SparkQwen 0.9.1** · [Versioning](docs/VERSIONING.md). Run `./start.sh --version`
 for this checkout, or `./start.sh status` for the version and image IDs.
 [Spark mode](docs/MODES.md) is the default.
 
-Version 0.9.0 adds **Qwen4-35B-A3B on one DGX Spark (TP=1)** behind
+Version 0.9.1 upgrades **Qwen4-35B-A3B on one DGX Spark (TP=1)** (`Enntity/atlas`
+`feat/qwen4-35b-a3b` at `5392f5738`, tree `b56ebd16`) with exact FP32 fast QSA
+prefill (`ATLAS_QSA_PREFILL_FAST=1`), host-tracked text-only RoPE
+(`ATLAS_QWEN4EXP_PREFILL_HOST_IDS=1`), block-32/128 FP16-MMA FP8 mHC in Spark
+mode (`ATLAS_QWEN4EXP_HC_FP8=1`, 0.00000 ΔNLL), a 65,536-row hot-vocab DFlash2
+draft head (`ATLAS_DFLASH_HOT_VOCAB=65536`, `ATLAS_DFLASH_SKINNY_MAX_M=64`),
+fused 3-way QKV MXFP8 + deinterleave/pack and batched QSA key staging
+(`qwen4_qkv_qsa_fast`), K2 verify penalty opt-out (`2:5,4:3,8:3,16:2,32:2,48:1`),
+FIFO + 10K decode-share scheduling, and automatic GB10 Cortex-X925 P-core
+pinning in `install/start-qwen4.sh`. On the expanded
+[SparkModelBench v2](https://enntity.github.io/sparkmodelbench/) `Qwen4-35B-A3B`
+field, `qwen4` Spark mode climbs **+3.9 SparkIndex** from 86.0 to **89.9 (#2
+overall)** while holding **10/12** RigMark Quality (4/4 coding incl. Go `gofmt`),
+**24/24** 2-hop needles in **117.95 s**, and bit-identical **0.92249** overall
+NLL (`+0.00725` nats vs Official FP8, 0 non-finite): **135.16** code / **83.80**
+prose / **241.35** structured tok/s (14/15 gates), **237.13** C4 / **358.01** C8
+aggregate (+14.7% C8), **5,438 / 5,701 / 5,638 / 5,241** tok/s cold prefill
+(+15.2% at 128K) with **0.08–0.10 s** replay (1.30M tok/s at 128K), and
+**22.22 s** staggered C4 (-4.47 s vs 0.9.0, **1.66 s** max visible gap):
+[0.9.1 SparkModelBench card](https://github.com/Enntity/sparkmodelbench/blob/main/leaderboard/runs/qwen4-35b-a3b-sparkqwen-spark-091/CARD.md).
+
+Version 0.9.0 introduced **Qwen4-35B-A3B on one DGX Spark (TP=1)** behind
 `./start.sh --model qwen4-35b-a3b` (`Enntity/atlas` `feat/qwen4-35b-a3b` at
 `cdf3820e4`, tree `4e72b3e8`), serving
 [Enntity/Qwen4-35B-A3B-NVFP4](https://huggingface.co/Enntity/Qwen4-35B-A3B-NVFP4)
@@ -20,18 +41,8 @@ Spark mode and Alibaba Cloud's official unmodified
 (Apache-2.0) in `--mode strict`, both with
 [RadixArk/Qwen4-35B-A3B-Dflash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)
 and four validated profiles (`qwen4`, `qwen4-swarm`, `qwen4-max`, and
-`qwen4-saver`). On [SparkModelBench v2](https://enntity.github.io/sparkmodelbench/)
-(5-way `Qwen4-35B-A3B` field alongside Basalt 0.6.2, SGLang 0.5.24, and
-TensorFold Native v1.3.8), `qwen4` scores **SparkIndex 93.4** in Spark mode
-(**10/12** quality tying Official FP8, **128.96** code / **78.50** prose /
-**225.15** structured tok/s, **223.19** C4 / **312.07** C8 aggregate,
-**5,362–5,448** cold prefill, **0.08–0.11 s** replay, **26.69 s** staggered C4
-with **0.81 s** max gap, **24/24** 2-hop needles in 131.86 s, and +0.0073
-nats/token overall NLL vs Official Qwen FP8) and **78.8** in Official Weights
-Strict mode (**10/12** quality, **15/15** decode gates, **80.86 / 46.74 /
-120.09** tok/s, **3,900–4,025** cold prefill, **0.10–0.13 s** replay, **1.39M**
-pure BF16 KV):
-[Qwen4-35B-A3B receipts](results/2026-12-04-qwen4-35b-a3b/RESULT.md).
+`qwen4-saver`):
+[0.9.0 Qwen4-35B-A3B receipts](results/2026-12-04-qwen4-35b-a3b/RESULT.md).
 
 Version 0.8.0 unified **Qwen3.8-Flash-Next (TP=2)** and **Qwen3.8-27B (TP=1)**
 onto one `Enntity/atlas` `spark` commit (`2e74e94e6`, tree `1ca717fe`, carrying
@@ -69,7 +80,7 @@ names, the served ids without `-atlas`; the shorter `flash-next`, `27b`,
 | Context per request | 32K to 262K by profile; 512K and 1M opt-in | 262,144 tokens in every profile | 262,144 (`qwen4`/`qwen4-swarm`/`qwen4-saver`) or 1,048,576 native (`qwen4-max`) |
 | Shared BF16 KV pool | 3,550,160 tokens (`8x262k`) | 544K (`27b`) / 365K (`27b-max`, +2 GiB display carveout) | 2,123,872 tokens (`qwen4`, Spark) / 1,386,816 (`strict`, Official FP8) |
 | Served as | `qwen3.8-flash-next-atlas` | `qwen3.8-27b-atlas` | `qwen4-35b-a3b-atlas` |
-| Engine pin | Enntity/atlas `spark` `2e74e94e6` | Enntity/atlas `spark` `2e74e94e6` | Enntity/atlas `feat/qwen4-35b-a3b` `cdf3820e4` |
+| Engine pin | Enntity/atlas `spark` `2e74e94e6` | Enntity/atlas `spark` `2e74e94e6` | Enntity/atlas `feat/qwen4-35b-a3b` `5392f5738` |
 
 `--model daisyrose-27b` serves RadixArk's DaisyRose-27B, a finetune of
 Qwen3.8-27B, the same way on one Spark, as `daisyrose-27b-atlas`
@@ -563,39 +574,31 @@ deadband; `+0.00393` nats/token under W4A16).
 
 ### Qwen4-35B-A3B (1× DGX Spark, TP=1, SparkModelBench v2)
 
-Measured on 2026-12-04 (`qwen4` default profile, `Enntity/atlas` `cdf3820e4`,
-RigMark 1.3.0, low reasoning effort, temperature 0) against all three published
-external DGX Spark `Qwen4-35B-A3B` recipes on
-[SparkModelBench v2](https://enntity.github.io/sparkmodelbench/): Basalt 0.6.2
-(`qwen4-35b-a3b-maxrio9-basalt`, `jesdga` NVFP4 + Q6_K/Q8_0 + INT8 KV +
-DFlash2), SGLang 0.5.24 (`qwen4-35b-a3b-sojufx-sglang`, RadixArk NVFP4 +
-BF16 KV + DFlash2), and TensorFold Native v1.3.8 (`qwen4-35b-drowzeys-tf138`,
-RadixArk NVFP4 + DFlash2):
+Measured on 2026-12-06 (`0.9.1`, `Enntity/atlas` `5392f5738`) and 2026-12-04
+(`0.9.0`, `cdf3820e4`, RigMark 1.3.0, low reasoning effort, temperature 0) on
+[SparkModelBench v2](https://enntity.github.io/sparkmodelbench/):
 
-| SparkModelBench v2 metric | SparkQwen 0.9.0 (`spark`) | SparkQwen 0.9.0 (`strict`) | Basalt 0.6.2 (`Maxrio9/Nipale`) | SGLang 0.5.24 (`sojufx`) | TensorFold v1.3.8 (`drowzeys`) |
-|---|---:|---:|---:|---:|---:|
-| Weights / KV cache | Enntity NVFP4 · MXFP8 · BF16 KV (2.12M) | Official FP8 · BF16 · BF16 KV (1.39M) | `jesdga` NVFP4 · Q6_K/Q8_0 · INT8 KV | RadixArk NVFP4 · BF16 KV (845K) | RadixArk NVFP4 · BF16 (8×262K) |
-| **SparkIndex (0–100)** | **93.4** | **78.8** | 74.4 | 72.0 | 66.5 |
-| RigMark Quality (12 tasks, `n=1`) | **10/12** (417.8 s) | **10/12** (644.9 s) | **10/12** (**305.2 s**) | 9/12 (434.8 s) | 9/12 (486.8 s) |
-| 2-hop Needles (16K–128K, 24 queries) | **24/24** (**131.86 s**) | **24/24** (173.98 s) | **24/24** (405.66 s) | **24/24** (211.70 s) | **24/24** (478.72 s) |
-| Fidelity · short / 32K NLL | 1.3252 / 0.6127 (`+0.0096` / `+0.0054`) | **1.3156 / 0.6073** (anchor) | *unsupported* | 1.3172 / *32K skip*² | *unsupported* |
-| Code / prose / structured decode (tok/s) | 128.96 (4/5) / 78.50 / 225.15 | 80.86 (**5/5**) / 46.74 / 120.09 | **170.96** (4/5) / **92.74** / **274.36** | 102.22 (**5/5**) / 53.45 / 160.18 | 111.74 (**5/5**) / 59.82 / 179.85 |
-| Cold prefill 8K / 32K / 64K / 128K (tok/s) | **5,362 / 5,448 / 5,191 / 4,549** | 3,900 / 4,025 / 3,888 / 3,527 | 4,213 / 4,365 / 4,317 / 4,146¹ | 4,065 / 4,129 / 4,065 / 3,872 | 4,035 / 3,894 / 3,763 / 3,552¹ |
-| Immediate replay 8K / 32K / 64K / 128K (TTFT) | **0.08 / 0.08 / 0.09 / 0.11 s** | 0.10 / 0.11 / 0.12 / 0.13 s | *unsupported* (`--prompt-cache 0`) | 2.08 / 7.96 / 16.15 / 33.46 s (`0` hit) | *unsupported* |
-| Staggered C4 (4×16K) wall / S0 TTFT / gap | 26.69 s / **3.10 s** / **0.81 s** | 40.56 s / 4.34 s / 1.16 s | **25.58 s** / 4.21 s / 12.58 s | 32.38 s / 7.93 s / 9.98 s | 30.31 s / 4.63 s / 14.01 s |
-| Concurrency C1 / C2 / C4 / C8 agg (tok/s) | 98.52 / 147.53 / **223.19** / **312.07** | 66.90 / 85.06 / 110.57 / 152.18 | **132.61** / **153.94** / 196.28 / 201.84 | 81.81 / 125.75 / 190.89 / 185.57 | 88.94 / 128.90 / 189.50 / 197.57 |
+| SparkModelBench v2 metric | **SparkQwen 0.9.1 (`spark`)** | SparkQwen 0.9.0 (`spark`) | SparkQwen 0.9.0 (`strict`) |
+|---|---:|---:|---:|
+| Weights / KV cache | Enntity NVFP4 · MXFP8 · FP8 mHC · BF16 KV | Enntity NVFP4 · MXFP8 · BF16 KV (2.12M) | Official FP8 · BF16 · BF16 KV (1.39M) |
+| **SparkIndex (current field)** | **89.9 (#2)** | 86.0 | 74.1 |
+| RigMark Quality (12 tasks, `n=1`) | **10/12** (4/4 coding, Go `gofmt`) | **10/12** (417.8 s) | **10/12** (644.9 s) |
+| 2-hop Needles (16K–128K, 24 queries) | **24/24** (**117.95 s**) | **24/24** (131.86 s) | **24/24** (173.98 s) |
+| Fidelity · short / 32K NLL | **1.3252 / 0.6127** (`+0.0096` / `+0.0054`) | 1.3252 / 0.6127 (`+0.0096` / `+0.0054`) | **1.3156 / 0.6073** (anchor) |
+| Code / prose / structured decode (tok/s) | **135.16** (4/5) / **83.80** / **241.35** | 128.96 (4/5) / 78.50 / 225.15 | 80.86 (**5/5**) / 46.74 / 120.09 |
+| Cold prefill 8K / 32K / 64K / 128K (tok/s) | **5,438 / 5,701 / 5,638 / 5,241** | 5,362 / 5,448 / 5,191 / 4,549 | 3,900 / 4,025 / 3,888 / 3,527 |
+| Immediate replay 8K / 32K / 64K / 128K (TTFT) | **0.08 / 0.08 / 0.09 / 0.10 s** | 0.08 / 0.08 / 0.09 / 0.11 s | 0.10 / 0.11 / 0.12 / 0.13 s |
+| Staggered C4 (4×16K) wall / S0 TTFT / gap | **22.22 s** / **3.01 s** / 1.66 s | 26.69 s / 3.10 s / **0.81 s** | 40.56 s / 4.34 s / 1.16 s |
+| Concurrency C1 / C2 / C4 / C8 agg (tok/s) | **105.09 / 160.40 / 237.13 / 358.01** | 98.52 / 147.53 / 223.19 / 312.07 | 66.90 / 85.06 / 110.57 / 152.18 |
 
-¹ RigMark's exact-depth token-ID prefill failed with HTTP 400 on Basalt
-(`/v1/completions` accepts strings only) and TensorFold (rejects `cache_salt`);
-figures are the auxiliary `/v1/completions` cold prefill probes from their
-published leaderboard entries. ² SGLang skipped the 32K prompt-logprob lane
-because ~32 GiB unchunked logits exceeded `22.6 GiB` `MemAvailable` on GB10.
-Limits: both `spark` and Basalt hit the 8,192-token cap on one code decode run
-(14/15 gates; Official FP8 `strict`, SGLang, and TensorFold passed 15/15);
-`spark`, Official FP8 `strict`, and Basalt all passed **10/12** RigMark Quality
-tasks (4/4 coding including both Go `gofmt` checks) and failed `statement-redact`
-and `security-boundary`.
-[Full receipts and SHA256SUMS](results/2026-12-04-qwen4-35b-a3b/RESULT.md).
+Full head-to-head field rankings across all community and vendor recipes live on
+the [SparkModelBench v2 leaderboard](https://enntity.github.io/sparkmodelbench/)
+([0.9.1 card](https://github.com/Enntity/sparkmodelbench/blob/main/leaderboard/runs/qwen4-35b-a3b-sparkqwen-spark-091/CARD.md) ·
+[0.9.0 receipts and SHA256SUMS](results/2026-12-04-qwen4-35b-a3b/RESULT.md)).
+Limits: `spark` hit the 8,192-token cap on one code decode run (14/15 gates;
+Official FP8 `strict` passed 15/15); both `spark` and `strict` passed **10/12**
+RigMark Quality tasks (4/4 coding including both Go `gofmt` checks) and failed
+`statement-redact` and `security-boundary`.
 
 In the 48-simultaneous swarm stress run on `qwen4-swarm` (`spark` mode), 48
 parallel SVG pelican prompts produced **48/48 complete SVGs** (77,276 output

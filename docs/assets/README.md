@@ -24,12 +24,12 @@ shipped here):
 python3 docs/assets/make_cards.py OLD_CARDS_DIR PressStart2P-Regular.ttf docs/assets
 ```
 
-Both cards were visually checked after re-rendering on 2026-12-04 for **0.9.0**
+Both cards were visually checked after re-rendering on 2026-12-06 for **0.9.1**
 with SparkModelBench v2 figures (RigMark 1.3.0, low effort, temperature 0):
 
-- **Qwen4-35B-A3B (TP=1, `qwen4`, Spark):** code **128.1 tok/s** (median of 5),
-  C8 capped concurrency **309.8 tok/s** aggregate (median of 3), cold 32K
-  prefill **5,440 tok/s** (8K 5,335 tok/s, median of 3).
+- **Qwen4-35B-A3B (TP=1, `qwen4`, Spark):** code **135.2 tok/s** (median of 5),
+  C8 capped concurrency **358.0 tok/s** aggregate (median of 3), cold 32K
+  prefill **5,701 tok/s** (8K 5,438 / 64K 5,638 / 128K 5,241 tok/s, median of 3).
 - **Flash-Next (TP=2, `8x262k`, Spark):** code **115.4 tok/s** (median of 5),
   C8 capped concurrency **284.5 tok/s** aggregate (median of 3), cold 32K
   prefill **4,175 tok/s** (8K 4,155 tok/s, median of 3).

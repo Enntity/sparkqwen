@@ -126,11 +126,11 @@ def banner(base, font, out):
     c.text((1100, 168), ["THREE MODELS"], 30, YELLOW, glow=ORANGE)
     c.text((88, 258), ["Qwen4 & Qwen3.8 on DGX Spark", "switch with --model"], 23, WHITE)
     lanes(c, [(90, None), (498, 474), (1034, 1010)], 322, (16, 27, 15, 13, 9), 1.0)
-    for y, parts in ((537, ["Qwen4-35B-A3B (TP=1): 128.1 code", "309.8 C8", "5,440 prefill"]),
+    for y, parts in ((537, ["Qwen4-35B-A3B (TP=1): 135.2 code", "358.0 C8", "5,701 prefill"]),
                      (580, ["Flash-Next    (TP=2): 115.4 code", "284.5 C8", "4,175 prefill"]),
                      (624, ["Qwen3.8-27B   (TP=1):  82.5 code", "157.9 C8", "1,808 prefill"])):
         c.text((172, y), parts, 19, WHITE, gap=14)
-    c.text((172, 668), ["0.9.0", "Atlas engine", "prefix cache", "tool guard", "SparkModelBench v2", "tok/s"], 14, DIM, gap=10)
+    c.text((172, 668), ["0.9.1", "Atlas engine", "prefix cache", "tool guard", "SparkModelBench v2", "tok/s"], 14, DIM, gap=10)
     c.stars(1)
     c.im.save(out, optimize=True)
 
@@ -148,11 +148,11 @@ def social(base, font, out):
     c.text((888, 218), ["THREE MODELS"], 22, YELLOW, glow=ORANGE)
     c.text((82, 308), ["Qwen4 & Qwen3.8 on DGX Spark", "switch with --model"], 19, WHITE)
     lanes(c, [(78, None), (378, 360), (776, 758)], 384, (12, 20, 11, 10, 7), 1.08)
-    for y, parts in ((618, ["Qwen4-35B-A3B (TP=1): 128.1 code", "309.8 C8", "5,440 prefill"]),
+    for y, parts in ((618, ["Qwen4-35B-A3B (TP=1): 135.2 code", "358.0 C8", "5,701 prefill"]),
                      (668, ["Flash-Next    (TP=2): 115.4 code", "284.5 C8", "4,175 prefill"]),
                      (718, ["Qwen3.8-27B   (TP=1):  82.5 code", "157.9 C8", "1,808 prefill"])):
         c.text((170, y), parts, 15, WHITE, gap=10)
-    c.text((170, 770), ["0.9.0", "Atlas", "prefix cache", "tool guard", "SparkModelBench v2", "tok/s"], 12, DIM, gap=8)
+    c.text((170, 770), ["0.9.1", "Atlas", "prefix cache", "tool guard", "SparkModelBench v2", "tok/s"], 12, DIM, gap=8)
     c.stars(2)
     c.im.save(out, optimize=True)
     c.im.save(Path(out).with_suffix(".jpg"), quality=90)
