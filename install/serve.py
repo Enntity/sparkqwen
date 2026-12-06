@@ -307,8 +307,8 @@ def launch_qwen4(environ, profile):
         if _flag_values(args, flag):
             raise ValueError(f'configure qwen4 precision with SPARKQWEN_MODE, not {flag} in the profile')
     for key in ('ATLAS_QWEN4EXP_BF16_TO_MXFP8', 'ATLAS_QWEN4EXP_FP8_GDN',
-                'ATLAS_QWEN4EXP_MXFP8_DECODE', 'ATLAS_QWEN4EXP_MXFP8_SHARED',
-                'ATLAS_QWEN4EXP_PREFILL_W8A8'):
+                'ATLAS_QWEN4EXP_HC_FP8', 'ATLAS_QWEN4EXP_MXFP8_DECODE',
+                'ATLAS_QWEN4EXP_MXFP8_SHARED', 'ATLAS_QWEN4EXP_PREFILL_W8A8'):
         if key in profile.get('environment', {}):
             raise ValueError(f'configure qwen4 precision with SPARKQWEN_MODE, not {key} in the profile')
     mode = environ.get('SPARKQWEN_MODE', 'spark')
@@ -325,11 +325,13 @@ def launch_qwen4(environ, profile):
     env['ATLAS_QWEN4EXP_FP8_GDN'] = '0'
     if mode == 'spark':
         env['ATLAS_QWEN4EXP_BF16_TO_MXFP8'] = '1'
+        env['ATLAS_QWEN4EXP_HC_FP8'] = '1'
         env['ATLAS_QWEN4EXP_MXFP8_DECODE'] = '1'
         env['ATLAS_QWEN4EXP_MXFP8_SHARED'] = '1'
         env['ATLAS_QWEN4EXP_PREFILL_W8A8'] = '1'
     else:
         env['ATLAS_QWEN4EXP_BF16_TO_MXFP8'] = '0'
+        env['ATLAS_QWEN4EXP_HC_FP8'] = '0'
         env['ATLAS_QWEN4EXP_MXFP8_DECODE'] = '0'
         env['ATLAS_QWEN4EXP_MXFP8_SHARED'] = '0'
         env['ATLAS_QWEN4EXP_PREFILL_W8A8'] = '0'

@@ -67,6 +67,7 @@ class SingleSparkQwen4(unittest.TestCase):
                 argv, env = self.launch(**extra)
                 self.assertEqual(env['SPARKQWEN_MODE'], 'spark')
                 self.assertEqual(env['ATLAS_QWEN4EXP_BF16_TO_MXFP8'], '1')
+                self.assertEqual(env['ATLAS_QWEN4EXP_HC_FP8'], '1')
                 self.assertEqual(env['ATLAS_QWEN4EXP_MXFP8_DECODE'], '1')
                 self.assertEqual(env['ATLAS_QWEN4EXP_MXFP8_SHARED'], '1')
                 self.assertEqual(env['ATLAS_QWEN4EXP_PREFILL_W8A8'], '1')
@@ -76,9 +77,9 @@ class SingleSparkQwen4(unittest.TestCase):
         # Strict: zero load-time target requantization (BF16 GDN, BF16 full-attn, BF16 shared, BF16 lm_head).
         argv, env = self.launch(SPARKQWEN_MODE='strict')
         self.assertEqual(env['SPARKQWEN_MODE'], 'strict')
-        for key in ('ATLAS_QWEN4EXP_BF16_TO_MXFP8', 'ATLAS_QWEN4EXP_MXFP8_DECODE',
-                    'ATLAS_QWEN4EXP_MXFP8_SHARED', 'ATLAS_QWEN4EXP_PREFILL_W8A8',
-                    'ATLAS_QWEN4EXP_FP8_GDN'):
+        for key in ('ATLAS_QWEN4EXP_BF16_TO_MXFP8', 'ATLAS_QWEN4EXP_HC_FP8',
+                    'ATLAS_QWEN4EXP_MXFP8_DECODE', 'ATLAS_QWEN4EXP_MXFP8_SHARED',
+                    'ATLAS_QWEN4EXP_PREFILL_W8A8', 'ATLAS_QWEN4EXP_FP8_GDN'):
             self.assertEqual(env[key], '0', key)
         self.assertEqual(flag(argv, '--attn-proj-dtype'), 'bf16')
         self.assertIsNone(flag(argv, '--lm-head-dtype'))
@@ -178,27 +179,33 @@ class SingleSparkQwen4(unittest.TestCase):
     def test_profile_carries_the_measured_gb10_levers(self):
         env = profile()['environment']
         for lever in ('ATLAS_BF16_GEMM_CUTLASS', 'ATLAS_GDN_CHUNK_TC', 'ATLAS_PLE_RESIDENT',
-                      'ATLAS_QSA_SCORE_TC', 'ATLAS_QWEN4EXP_PREFILL_QSA_LEAN', 'ATLAS_QWEN4EXP_PREFILL_W4A4',
+                      'ATLAS_QSA_SCORE_TC', 'ATLAS_QSA_PREFILL_FAST', 'ATLAS_QWEN4EXP_PREFILL_QSA_LEAN',
+                      'ATLAS_QWEN4EXP_PREFILL_W4A4', 'ATLAS_QWEN4EXP_PREFILL_HOST_IDS',
                       'ATLAS_QWEN4EXP_MOE_TC', 'ATLAS_QWEN4EXP_HC_MMA', 'ATLAS_QWEN4EXP_DECODE_GRAPH',
                       'ATLAS_QWEN4EXP_DECODE_GRAPH_WIDE', 'ATLAS_QWEN4EXP_BF16_M32', 'ATLAS_SKINNY_MMA',
                       'ATLAS_QWEN4_35B_PDL', 'ATLAS_QWEN4EXP_EXACT_VERIFY', 'ATLAS_QWEN4EXP_EXACT_DEFER',
-                      'ATLAS_DFLASH_CONF_WIDTH', 'ATLAS_DFLASH_NVFP4_TC', 'ATLAS_DFLASH_CTX_NVFP4',
+                      'ATLAS_DFLASH_CONF_WIDTH', 'ATLAS_DFLASH_CONF_NO_K2_PENALTY',
+                      'ATLAS_DFLASH_NVFP4_TC', 'ATLAS_DFLASH_CTX_NVFP4',
                       'ATLAS_DFLASH_NVFP4_HEAD', 'ATLAS_DFLASH_HEAD_TGEMM', 'ATLAS_DFLASH_SPEC_THINK',
                       'ATLAS_STRICT_SPEC', 'ATLAS_VERIFY_PICK_PAR', 'ATLAS_MTP_GATE_FORCE',
-                      'ATLAS_PREFILL_SRPT', 'ATLAS_PREFILL_QUEUE_FIRST_CHUNK', 'ATLAS_PREFILL_BURST',
+                      'ATLAS_PREFILL_QUEUE_FIRST_CHUNK', 'ATLAS_PREFILL_BURST',
                       'ATLAS_QWEN4EXP_WIDE_FAST', 'ATLAS_QWEN4EXP_PREFILL_ROWINV',
                       'ATLAS_QWEN4EXP_PREFILL_MULTI', 'ATLAS_QWEN4EXP_PREFILL_MULTI_CACHED',
                       'ATLAS_QWEN4EXP_PREFILL_MIDCHUNK_CKPT'):
             self.assertEqual(env.get(lever), '1', lever)
+        self.assertEqual(env.get('ATLAS_PREFILL_SRPT'), '0')
+        self.assertEqual(env.get('ATLAS_DECODE_TIME_SHARE'), '0.05')
+        self.assertEqual(env.get('ATLAS_DECODE_SHARE_MAX_CHUNK'), '10240')
         self.assertEqual(env.get('ATLAS_QWEN4EXP_PREFILL_HC_SLAB'), '512')
-        self.assertEqual(env.get('ATLAS_DFLASH_SKINNY_MAX_M'), '16')
-        self.assertEqual(env.get('ATLAS_DFLASH_BATCH_DEPTH'), '2:5,4:4,8:3,16:2,32:2,48:1')
+        self.assertEqual(env.get('ATLAS_DFLASH_HOT_VOCAB'), '65536')
+        self.assertEqual(env.get('ATLAS_DFLASH_SKINNY_MAX_M'), '64')
+        self.assertEqual(env.get('ATLAS_DFLASH_BATCH_DEPTH'), '2:5,4:3,8:3,16:2,32:2,48:1')
         self.assertEqual(env.get('ATLAS_DFLASH_CONV_TWIN'), 'nvfp4')
         self.assertEqual(env.get('ATLAS_MTP_MAX_SEQS'), '32')
         # Mode selects precision in serve.py; base profiles must not hardcode it.
         for key in ('ATLAS_QWEN4EXP_BF16_TO_MXFP8', 'ATLAS_QWEN4EXP_FP8_GDN',
-                    'ATLAS_QWEN4EXP_MXFP8_DECODE', 'ATLAS_QWEN4EXP_MXFP8_SHARED',
-                    'ATLAS_QWEN4EXP_PREFILL_W8A8'):
+                    'ATLAS_QWEN4EXP_HC_FP8', 'ATLAS_QWEN4EXP_MXFP8_DECODE',
+                    'ATLAS_QWEN4EXP_MXFP8_SHARED', 'ATLAS_QWEN4EXP_PREFILL_W8A8'):
             self.assertNotIn(key, env, key)
         # TC2 lean / qsa_attn_gqa8 prefill beat TC3 QSA prefill on GB10; keep TC3 off.
         self.assertNotIn('ATLAS_QSA_ATTN_TC3', env)

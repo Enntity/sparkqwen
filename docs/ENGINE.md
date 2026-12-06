@@ -74,7 +74,7 @@ low-rank mHC rank 256, PLE n-gram at layer 2, 256 routed experts top-8,
 `H=2048`, `I=512`, 1M native context) from `Enntity/atlas` branch
 `feat/qwen4-35b-a3b` pinned in
 [`install/atlas-source-qwen4.json`](../install/atlas-source-qwen4.json):
-`cdf3820e` (tree `4e72b3e8`).
+`5392f573` (tree `b56ebd16`).
 
 The branch sits on top of the unified `spark` baseline (`2e74e94e`) and
 integrates upstream Atlas-Inf PR #458 (`Qwen4-35B-A3B` config, tokenizer
@@ -83,10 +83,24 @@ F32 PLE tensor scale, and `K=8` verify ceiling) and PR #459 (the `qwen4-35b-a3b`
 kernel target). On top of those PRs, it adds GB10 (`sm_121`) kernels, DFlash2
 taps, and tool-parser fixes for the `H=2048`/`I=512` shape:
 
-- Target-local `kernels/gb10/qwen4-35b-a3b/nvfp4/KERNEL.toml` compiling 247
+- Target-local `kernels/gb10/qwen4-35b-a3b/nvfp4/KERNEL.toml` compiling 251
   kernels with `-DC8_H=2048u -DC8_I=512u -DQU_INTER=512u -DQDF_REPEAT=2
   -DHCM_FN_U=4u -DQBA_MAX_GROUPS=16` while leaving `qwen3.8-flash-next` and
   `strix-hip` kernels unchanged via `#ifndef` defaults and `try_shipped_kernel`.
+- **v0.9.1 GB10 optimizations (`5392f573`)**: exact FP32 fast long-context QSA
+  prefill scorer + 2-pass 11-bit MSB radix top-k (`qsa_prefill_fast.cu`,
+  `ATLAS_QSA_PREFILL_FAST=1`, +15.2% 128K cold prefill), host-tracked text-only
+  RoPE (`ATLAS_QWEN4EXP_PREFILL_HOST_IDS=1`), block-32/128 FP16-MMA FP8 mHC
+  decode/verify collapse (`qwen4exp_hc_fp8_mma.cu`, `ATLAS_QWEN4EXP_HC_FP8=1`
+  in `spark` mode, bit-identical NLL), hot-vocab 65,536 DFlash2 draft LM head
+  (`dflash2_selector_hot.cu`, `ATLAS_DFLASH_HOT_VOCAB=65536`) + wider skinny-MMA
+  ceiling (`ATLAS_DFLASH_SKINNY_MAX_M=64`), fused 3-way QKV MXFP8 +
+  deinterleave/pack and batched QSA key staging (`qwen4_qkv_qsa_fast.cu`), K2
+  verify penalty opt-out (`ATLAS_DFLASH_CONF_NO_K2_PENALTY=1`), tuned batch
+  depth ladder (`2:5,4:3,8:3,16:2,32:2,48:1`), FIFO + 10K decode-share chunk
+  cap (`ATLAS_PREFILL_SRPT=0`, `ATLAS_DECODE_TIME_SHARE=0.05`,
+  `ATLAS_DECODE_SHARE_MAX_CHUNK=10240`), and automatic GB10 Cortex-X925 P-core
+  pinning in `install/start-qwen4.sh`.
 - Native official block-128 FP8 MoE support for `--mode strict`
   (`Qwen/Qwen4-35B-A3B-FP8`): auto-detected zero-requant FP8 routed expert
   loader, persistent register-double-buffered FP8 TC3 kernel for decode,

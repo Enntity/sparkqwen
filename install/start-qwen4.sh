@@ -78,8 +78,23 @@ clock_cap() {
 }
 
 serve() {
-  local profile_mount=() profile=$PROFILE pc_args=()
+  local profile_mount=() profile=$PROFILE pc_args=() cpuset_args=()
   local lock_dir=/run/lock/sparkglm pc_dir=${PREFIX_CACHE_DIR:-} pc_gb=${PREFIX_CACHE_GB:-} free_kb
+  local cpuset=${CPUSET_CPUS:-auto}
+  if [[ $cpuset == auto ]]; then
+    cpuset=$(python3 -c 'import glob, os
+p = []
+for f in sorted(glob.glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq/cpuinfo_max_freq")):
+    try:
+        if int(open(f).read().strip()) >= 3500000:
+            p.append(int(os.path.basename(os.path.dirname(os.path.dirname(f)))[3:]))
+    except Exception:
+        pass
+print(",".join(str(x) for x in sorted(p)) if p else "")' 2>/dev/null || true)
+  fi
+  if [[ -n $cpuset && $cpuset != off ]]; then
+    cpuset_args=(--cpuset-cpus "$cpuset")
+  fi
   [[ -z ${DISPLAY_CARVEOUT:-} || $DISPLAY_CARVEOUT == 0 || $DISPLAY_CARVEOUT == 1 ]] ||
     { echo 'DISPLAY_CARVEOUT must be 0 or 1' >&2; exit 2; }
   if [[ -n $pc_dir || -n $pc_gb ]]; then
@@ -107,7 +122,7 @@ serve() {
   # GB10 memory is shared with the host, and a host that runs out of it hangs
   # instead of killing a process: the container is capped at 114 GiB.
   docker run -d --name "$NAME" --restart no --network host --ipc host \
-    --shm-size 16g --memory 114g --gpus all --security-opt no-new-privileges=true --stop-timeout 60 \
+    --shm-size 16g --memory 114g --gpus all ${cpuset_args[@]+"${cpuset_args[@]}"} --security-opt no-new-privileges=true --stop-timeout 60 \
     --volume "$lock_dir:$lock_dir" \
     --mount "type=bind,src=$checkpoint,dst=$checkpoint,readonly" \
     --mount "type=bind,src=$draft,dst=$draft,readonly" \
