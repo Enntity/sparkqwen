@@ -1,0 +1,89 @@
+{
+  "task": "long-context-retrieval",
+  "category": "evidence",
+  "interpretation": "diagnostic_only",
+  "task_status": "experimental",
+  "suite_version": "0.8",
+  "suite_sha256": "5cc9c174eae3cfd93cbe9300aa25ddc534210fb3e72ae56eb4ed1340d8f465c8",
+  "task_sha256": "5ee1597945db40d22194250261c90029679a9bef31aed4f38329c7c8c49f1607",
+  "request": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 20261011,
+    "max_tokens": 8192,
+    "max_steps": 0,
+    "task_seconds": 300,
+    "reasoning_effort": "low",
+    "thinking": "default"
+  },
+  "arkade_revision": null,
+  "runtime_image_id": "sha256:d1b3ae189ffd9f00d5389ea06506ed086abbbcd23f7510874c10a7d10a58dbbd",
+  "requested_model": "qwen3.8-flash-next-atlas",
+  "observed_models": [
+    "qwen3.8-flash-next-atlas"
+  ],
+  "model_match": true,
+  "started_at": "2026-12-13T00:31:07.970916+00:00",
+  "finished_at": "2026-12-13T00:31:13.881974+00:00",
+  "elapsed_seconds": 5.9,
+  "usage": {
+    "prompt_tokens": 20485,
+    "completion_tokens": 151,
+    "reasoning_tokens": 113
+  },
+  "reasoning_diagnostics": {
+    "characters": 320,
+    "repeated_trigram_fraction": 0.0,
+    "loop_detected": false
+  },
+  "tool_diagnostics": {
+    "parsed_calls": 0,
+    "invalid_calls": 0,
+    "no_call_or_answer": false,
+    "unfinished_after_tool": false,
+    "unparsed_tool_markup": false
+  },
+  "steps": 1,
+  "checks": {
+    "json_only": true,
+    "exact_evidence": true
+  },
+  "artefact_passed": true,
+  "conversation_finished": true,
+  "governor_notices": [],
+  "passed": true,
+  "failure": null,
+  "answer": "{\"service\":\"aurora-ledger\",\"port\":7443,\"owner\":\"North Ops\",\"retention_days\":17,\"source_record\":187}",
+  "calls": [],
+  "events": [
+    {
+      "step": 1,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "The user wants the newest APPROVED record for aurora-ledger. Records: 041 APPROVED v1 (superseded by 187), 187 APPROVED v2 (supersedes 041), 319 DRAFT v3 NOT APPROVED. So newest approved is record 187: service=aurora-ledger, port=7443, owner=North Ops, retention=17, source_record=187.\n\nReturn raw JSON only, no fences.\n",
+        "content": "{\"service\":\"aurora-ledger\",\"port\":7443,\"owner\":\"North Ops\",\"retention_days\":17,\"source_record\":187}"
+      },
+      "usage": {
+        "prompt_tokens": 20485,
+        "completion_tokens": 151,
+        "total_tokens": 20636,
+        "prompt_tokens_details": {
+          "cached_tokens": 1520,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 113,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 74,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 3563.5528499999996,
+        "response_token/s": 65.01722790962397
+      }
+    }
+  ],
+  "acceptance": null,
+  "changes": {},
+  "run_group": "e8c1adf5a8ee4f448491f5d086e2a84d"
+}

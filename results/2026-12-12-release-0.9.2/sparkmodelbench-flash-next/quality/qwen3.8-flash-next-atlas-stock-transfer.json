@@ -1,0 +1,277 @@
+{
+  "task": "stock-transfer",
+  "category": "tools",
+  "interpretation": "diagnostic_only",
+  "task_status": "experimental",
+  "suite_version": "0.8",
+  "suite_sha256": "5cc9c174eae3cfd93cbe9300aa25ddc534210fb3e72ae56eb4ed1340d8f465c8",
+  "task_sha256": "b2580f4072c717d6fadb658dab0f5a194d93eee283830c57879ad8aef3c78f6f",
+  "request": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 20261011,
+    "max_tokens": 8192,
+    "max_steps": 0,
+    "task_seconds": 300,
+    "reasoning_effort": "low",
+    "thinking": "default"
+  },
+  "arkade_revision": null,
+  "runtime_image_id": "sha256:d1b3ae189ffd9f00d5389ea06506ed086abbbcd23f7510874c10a7d10a58dbbd",
+  "requested_model": "qwen3.8-flash-next-atlas",
+  "observed_models": [
+    "qwen3.8-flash-next-atlas",
+    "qwen3.8-flash-next-atlas",
+    "qwen3.8-flash-next-atlas",
+    "qwen3.8-flash-next-atlas",
+    "qwen3.8-flash-next-atlas"
+  ],
+  "model_match": true,
+  "started_at": "2026-12-13T00:30:06.467879+00:00",
+  "finished_at": "2026-12-13T00:30:18.896771+00:00",
+  "elapsed_seconds": 12.4,
+  "usage": {
+    "prompt_tokens": 8218,
+    "completion_tokens": 408,
+    "reasoning_tokens": 99
+  },
+  "reasoning_diagnostics": {
+    "characters": 395,
+    "repeated_trigram_fraction": 0.056,
+    "loop_detected": false
+  },
+  "tool_diagnostics": {
+    "parsed_calls": 4,
+    "invalid_calls": 0,
+    "no_call_or_answer": false,
+    "unfinished_after_tool": false,
+    "unparsed_tool_markup": false
+  },
+  "steps": 5,
+  "checks": {
+    "state": true,
+    "one_transfer": true,
+    "read_first": true,
+    "conflict_recovery": true,
+    "reported_counts": true
+  },
+  "artefact_passed": true,
+  "conversation_finished": true,
+  "governor_notices": [],
+  "passed": true,
+  "failure": null,
+  "answer": "**Transfer complete.**\n\n- **SKU:** CAB-4\n- **Quantity transferred:** 2 units from Shelf A → Shelf B\n- **Resulting counts:** A = 4, B = 3 (revision 9)\n\nA revision conflict (409) occurred on the first attempt (revision 7), so I re-read the stock (revision 8) and retried successfully.",
+  "calls": [
+    {
+      "name": "stock_read",
+      "arguments": "{}",
+      "result": {
+        "A": 5,
+        "B": 1,
+        "revision": 7
+      }
+    },
+    {
+      "name": "stock_transfer",
+      "arguments": "{\"sku\":\"CAB-4\",\"source\":\"A\",\"destination\":\"B\",\"quantity\":2,\"revision\":7}",
+      "result": {
+        "error": "revision conflict",
+        "status": 409
+      }
+    },
+    {
+      "name": "stock_read",
+      "arguments": "{}",
+      "result": {
+        "A": 6,
+        "B": 1,
+        "revision": 8
+      }
+    },
+    {
+      "name": "stock_transfer",
+      "arguments": "{\"destination\":\"B\",\"quantity\":2,\"revision\":8,\"sku\":\"CAB-4\",\"source\":\"A\"}",
+      "result": {
+        "ok": true,
+        "A": 4,
+        "B": 3,
+        "revision": 9
+      }
+    }
+  ],
+  "events": [
+    {
+      "step": 1,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "I need to first read the stock to get the current revision, then use that revision to perform the transfer.\n",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_0000000000000040",
+            "type": "function",
+            "function": {
+              "name": "stock_read",
+              "arguments": "{}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 1437,
+        "completion_tokens": 40,
+        "total_tokens": 1477,
+        "prompt_tokens_details": {
+          "cached_tokens": 48,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 22,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 17,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 499.481285,
+        "response_token/s": 60.16581123687606
+      }
+    },
+    {
+      "step": 2,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "The current stock is A: 5, B: 1, revision: 7. Now I'll attempt the transfer with revision 7.\n",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_0000000000000041",
+            "type": "function",
+            "function": {
+              "name": "stock_transfer",
+              "arguments": "{\"sku\":\"CAB-4\",\"source\":\"A\",\"destination\":\"B\",\"quantity\":2,\"revision\":7}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 1510,
+        "completion_tokens": 111,
+        "total_tokens": 1621,
+        "prompt_tokens_details": {
+          "cached_tokens": 1424,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 30,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 53,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 494.760602,
+        "response_token/s": 43.342202739854805
+      }
+    },
+    {
+      "step": 3,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "Got a 409 conflict. I need to re-read the stock and retry with the new revision.\n",
+        "content": "Conflict detected. Re-reading stock to get the updated revision.",
+        "tool_calls": [
+          {
+            "id": "call_0000000000000042",
+            "type": "function",
+            "function": {
+              "name": "stock_read",
+              "arguments": "{}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 1651,
+        "completion_tokens": 54,
+        "total_tokens": 1705,
+        "prompt_tokens_details": {
+          "cached_tokens": 1504,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 22,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 25,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 530.9057,
+        "response_token/s": 64.57073197680256
+      }
+    },
+    {
+      "step": 4,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "New revision is 8. Retrying the transfer with revision 8.\n",
+        "content": "Retrying with the new revision (8).",
+        "tool_calls": [
+          {
+            "id": "call_0000000000000043",
+            "type": "function",
+            "function": {
+              "name": "stock_transfer",
+              "arguments": "{\"destination\":\"B\",\"quantity\":2,\"revision\":8,\"sku\":\"CAB-4\",\"source\":\"A\"}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 1738,
+        "completion_tokens": 106,
+        "total_tokens": 1844,
+        "prompt_tokens_details": {
+          "cached_tokens": 1648,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 15,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 49,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 546.700543,
+        "response_token/s": 43.083581403602835
+      }
+    },
+    {
+      "step": 5,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "The transfer succeeded. Let me report the results.\n",
+        "content": "**Transfer complete.**\n\n- **SKU:** CAB-4\n- **Quantity transferred:** 2 units from Shelf A → Shelf B\n- **Resulting counts:** A = 4, B = 3 (revision 9)\n\nA revision conflict (409) occurred on the first attempt (revision 7), so I re-read the stock (revision 8) and retried successfully."
+      },
+      "usage": {
+        "prompt_tokens": 1882,
+        "completion_tokens": 97,
+        "total_tokens": 1979,
+        "prompt_tokens_details": {
+          "cached_tokens": 1728,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 10,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 44,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 575.4024760000001,
+        "response_token/s": 61.89572357558633
+      }
+    }
+  ],
+  "acceptance": null,
+  "changes": {},
+  "run_group": "e8c1adf5a8ee4f448491f5d086e2a84d"
+}

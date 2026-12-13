@@ -1,0 +1,63 @@
+{
+ "_license": "SPDX-License-Identifier: AGPL-3.0-only",
+ "date": "2026-12-12",
+ "product": "SparkQwen",
+ "version": "0.9.2",
+ "install_tree": "bef6a5909bd43ceff5d45ed92b3c8fe328ab2ab3",
+ "image_source_commit": "b3f9a2e91551fcdb304344b6866d32e5480dd433",
+ "flash_next": {
+  "kernel_target": "qwen3.8-flash-next",
+  "engine_repository": "https://github.com/Enntity/atlas.git",
+  "engine_branch": "feat/qwen38-flash-next-092",
+  "engine_commit": "a4409fd6954efc87ea5661bb2259b75f54ba6bc5",
+  "engine_tree": "26ee99190d7853641195834912a7c113d8b55bd2",
+  "qualified_engine_commit": "609d068b8",
+  "registry_tags": [
+   "bef6a5909bd4",
+   "0.9.2"
+  ],
+  "local_image_id": "sha256:c40d898e1c4c302b23c2c7d361ca3c5b34aa8072350e428f2bdd9126f91338cf",
+  "registry_digest": "sha256:6acde6d1e9323a71b3a381a1f8e785691457ccb470c91ec8611c9174095df0b9",
+  "engine_binary_sha256": "a1041cba412eabdbd1bf347c74da41cb44d289e1dfc59e951ab0057600ba573a",
+  "cpu_tests": {
+   "suites": 92,
+   "passed": 8918,
+   "failed": 0,
+   "ignored": 313,
+   "clippy_clean": true
+  },
+  "sparkmodelbench_v2_lanes": 7,
+  "sparkindex": 98.2
+ },
+ "qwen4_35b_a3b": {
+  "kernel_target": "qwen4-35b-a3b",
+  "engine_repository": "https://github.com/Enntity/atlas.git",
+  "engine_branch": "feat/qwen4-35b-a3b",
+  "engine_commit": "5392f5738112e7e187787ec07b5d44f8ce1dd7d4",
+  "engine_tree": "b56ebd169ab6109a24211d3a72dff4deefac7cd4",
+  "registry_tags": [
+   "bef6a5909bd4-qwen4",
+   "0.9.2-qwen4"
+  ],
+  "local_image_id": "sha256:84518e6017871fc6249a9464eb6a5307a9baa41d888aaf19c350bb4aaccdb166",
+  "registry_digest": "sha256:e5b58563f20c84b75bf660288fc81a5b51a0b6c33849c86553534b5ff9a8e19b",
+  "engine_binary_sha256": "6370cbb127deddc8e79e02517e8d5723910dc62a86f48b7306cc9d3ba8f9d079",
+  "note": "Rebuilt for 0.9.2 install tree; engine commit unchanged from 0.9.1 (5392f5738)."
+ },
+ "qwen38_27b": {
+  "kernel_target": "qwen3.8-27b",
+  "engine_repository": "https://github.com/Enntity/atlas.git",
+  "engine_branch": "spark",
+  "engine_commit": "2e74e94e66412083405a3c23efed3300168863ff",
+  "engine_tree": "1ca717fe1b6395dce5eb4bc6a8dc839f6e715987",
+  "registry_tags": [
+   "bef6a5909bd4-27b",
+   "0.9.2-27b"
+  ],
+  "local_image_id": "sha256:01e2af456b0964fd8640591626c71faa324cb847e6641ab4d74fe12ef759c19c",
+  "registry_digest": "sha256:868d905e569f114f83ece7c16f7584674e3971c3cbf85642ee87e4fd9e1fc1a7",
+  "engine_binary_sha256": "c0e137c9d3349ecd78937b016117a4e4ce22b2e35267a9f2c978bf55502395e3",
+  "note": "Rebuilt for 0.9.2 install tree; engine binary is byte-identical to 0.8.0 (c0e137c9...502395e3)."
+ },
+ "anonymous_registry_verified": true
+}

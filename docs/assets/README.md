@@ -24,21 +24,22 @@ shipped here):
 python3 docs/assets/make_cards.py OLD_CARDS_DIR PressStart2P-Regular.ttf docs/assets
 ```
 
-Both cards were visually checked after re-rendering on 2026-12-06 for **0.9.1**
+Both cards were visually checked after re-rendering on 2026-12-12 for **0.9.2**
 with SparkModelBench v2 figures (RigMark 1.3.0, low effort, temperature 0):
 
 - **Qwen4-35B-A3B (TP=1, `qwen4`, Spark):** code **135.2 tok/s** (median of 5),
   C8 capped concurrency **358.0 tok/s** aggregate (median of 3), cold 32K
   prefill **5,701 tok/s** (8K 5,438 / 64K 5,638 / 128K 5,241 tok/s, median of 3).
-- **Flash-Next (TP=2, `8x262k`, Spark):** code **115.4 tok/s** (median of 5),
-  C8 capped concurrency **284.5 tok/s** aggregate (median of 3), cold 32K
-  prefill **4,175 tok/s** (8K 4,155 tok/s, median of 3).
+- **Flash-Next (TP=2, `8x262k`, Spark):** code **129.9 tok/s** (median of 5),
+  C8 capped concurrency **310.0 tok/s** aggregate (median of 3), cold 32K
+  prefill **6,368 tok/s** (8K 6,059 / 64K 6,240 / 128K 5,930 tok/s, median of 3).
 - **Qwen3.8-27B (TP=1, `27b-max`):** code **82.5 tok/s** (median of 5), C8
   capped concurrency **157.9 tok/s** aggregate (median of 3), cold 8K prefill
   **1,808 tok/s** (median of 3).
 
 All repetitions, prefill depths, staggered C4 runs, quality receipts and limits
-are in [results/2026-12-04-qwen4-35b-a3b](../../results/2026-12-04-qwen4-35b-a3b/RESULT.md)
+are in [results/2026-12-12-release-0.9.2](../../results/2026-12-12-release-0.9.2/RESULT.md),
+[results/2026-12-04-qwen4-35b-a3b](../../results/2026-12-04-qwen4-35b-a3b/RESULT.md),
 and [results/2026-12-01-release-0.8.0](../../results/2026-12-01-release-0.8.0/RESULT.md).
 
 The tool-guard label describes the default-on pattern filter, not protection
