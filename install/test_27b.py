@@ -171,10 +171,13 @@ class SingleSpark(unittest.TestCase):
         self.assertRegex(pin['commit'], r'^[0-9a-f]{40}$')
         self.assertRegex(pin['tree'], r'^[0-9a-f]{40}$')
         self.assertEqual(pin['kernel_target'], 'qwen3.8-27b')
+        self.assertEqual(pin['branch'], 'spark')
         pair = json.loads((HERE/'atlas-source.json').read_text())
         self.assertEqual(pair['kernel_target'], 'qwen3.8-flash-next')
-        for field in ('repository', 'branch', 'commit', 'tree'):
-            self.assertEqual(pin[field], pair[field], field)
+        self.assertEqual(pin['repository'], pair['repository'])
+        docs = (HERE.parent/'docs/ENGINE.md').read_text()
+        self.assertIn(f"`{pin['commit'][:8]}`", docs)
+        self.assertIn(f"`{pin['tree'][:8]}`", docs)
         build = (HERE/'build.sh').read_text()
         self.assertIn('pin=atlas-source-27b.json', build)
 

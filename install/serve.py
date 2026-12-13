@@ -135,6 +135,16 @@ def serving_mode(environ, profile):
     for flag, value in required.items():
         if profile['environment'].get(flag, value) != value:
             raise ValueError(f'{mode} mode requires {flag}={value}')
+    spark_mode_flags = (
+        'ATLAS_QWEN4EXP_HC_FP8',
+        'ATLAS_QSA_PREFILL_FP8',
+        'ATLAS_QWEN4EXP_PREFILL_HC_BF16',
+        'ATLAS_QWEN4EXP_PREFILL_HC_MX8',
+        'ATLAS_QWEN4EXP_LMHEAD_Q2_EXACT',
+    )
+    for key in spark_mode_flags:
+        if key in profile.get('environment', {}):
+            raise ValueError(f'configure Flash-Next precision with SPARKQWEN_MODE, not {key} in the profile')
     if opt_ins(environ):
         raise ValueError('strict/spark modes require native FP4-Local projections; FP8_GDN is unsupported')
     args = list(profile['server_argv'])
@@ -165,7 +175,8 @@ def serving_mode(environ, profile):
     if speculative_index + 1 < len(args) and not args[speculative_index + 1].startswith('--'):
         raise ValueError('--speculative is a flag and accepts no value')
     required.update(ATLAS_QWEN4EXP_MTP_BF16_ATTN='1' if mode == 'strict' else '0',
-                    ATLAS_QWEN4EXP_DRAFT_HEAD_NVFP4='0' if mode == 'strict' else '1')
+                    ATLAS_QWEN4EXP_DRAFT_HEAD_NVFP4='0' if mode == 'strict' else '1',
+                    **{key: '1' if mode == 'spark' else '0' for key in spark_mode_flags})
     return mode, dict(required, ATLAS_QWEN4EXP_SERVING_MODE=mode), args
 
 

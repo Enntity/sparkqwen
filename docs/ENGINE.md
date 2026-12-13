@@ -2,12 +2,49 @@
 # The engine
 
 SparkQwen runs [Atlas](https://github.com/Atlas-Inf/atlas), built from
-[Enntity/atlas](https://github.com/Enntity/atlas) `spark` at
+[Enntity/atlas](https://github.com/Enntity/atlas) `feat/qwen38-flash-next-092` at
 the commit pinned in [`install/atlas-source.json`](../install/atlas-source.json),
 for the kernel target `qwen3.8-flash-next` (model type `qwen4_exp`).
 [`install/build.sh`](../install/build.sh) refuses any other tree.
 
-Both `qwen3.8-flash-next` and `qwen3.8-27b` share the unified engine pin
+In **0.9.2**, `qwen3.8-flash-next` (TP=2) moves to `Enntity/atlas`
+`feat/qwen38-flash-next-092` commit `a4409fd6` (tree `26ee9919`), built on top
+of the `feat/qwen4-35b-a3b` `5392f573` baseline while keeping `qwen3.8-27b` on
+`spark` `2e74e94e` and `qwen4-35b-a3b` on `feat/qwen4-35b-a3b` `5392f573`. On
+top of `5392f573`, the 0.9.2 Flash-Next engine adds:
+
+- **Prefill throughput (+46–65% vs 0.8.0)**: segmented tensor-core GDN prefill
+  (`gdn_chunk_tc.cu`, `ATLAS_GDN_CHUNK_TC=1`) with mid-chunk checkpoint hooks,
+  SP-pipelined fused gated-RMSNorm/sigmoid-gate MXFP8 epilogues
+  (`mxfp8_fused_epilogue.cu`), exact FP32 fast QSA scorer + 2-pass radix top-k
+  (`qsa_prefill_fast.cu`, `ATLAS_QSA_PREFILL_FAST=1`), fused
+  `moe_q38_unpermute_blend`, small-M prefill MoE rows routing
+  (`ATLAS_QWEN4EXP_PREFILL_SMALL_MOE_ROWS=1`), PDL (`ATLAS_QWEN4EXP_PDL=1`),
+  and in `--mode spark`, a prefill-only FP8 E4M3 QSA attention shadow
+  (`qsa_attn_fp8.cu`, `ATLAS_QSA_PREFILL_FP8=1`, decode KV remains 100% BF16)
+  and an SP-scoped BF16-highway MXFP8/FP8 mHC prefill pipeline
+  (`hc_post_stage_inject.cu`, `ATLAS_QWEN4EXP_PREFILL_HC_BF16=1`,
+  `ATLAS_QWEN4EXP_PREFILL_HC_MX8=1`).
+- **Exact-direct prefix replay (`ATLAS_EXACT_DIRECT=1`, `ATLAS_MARCONI_EXACT=1`)**:
+  bypasses redundant leaf recompute on exact cached prefix hits, cutting 32K
+  warm replay TTFT from 0.176 s to 0.053 s (0.031 s at 8K).
+- **Decode, concurrency, and exact BF16 `lm_head` fidelity**: raises the native
+  MTP exact-verify ceiling from `K=8` to `K=16` (`DEEP_MAX_DEPTH=15`,
+  `EXACT_LANE_MAX_ROWS=16`, `GDN_VERIFY_KMAX=16`, `QDF_VERIFY_KMAX=16`,
+  `VERIFY_SNAP_SLOTS=17`, `PROPOSE_BATCH_MAX_DRAFTS=15`) with tunable adaptive
+  depth thresholds (`ATLAS_MTP_DEEP_THRESHOLDS=0.72,0.58,0.30,0.18`,
+  `--num-drafts=13`, `ATLAS_QWEN4EXP_MTP_CONFIDENCE=0.35`), copy drafts
+  (`ATLAS_QWEN_COPY_DRAFTS=1`), single-sequence `K<=4` TP=2 draft-head split
+  (`ATLAS_QWEN4EXP_MTP_SINGLE_TP=1`), `ATLAS_PLE_CACHE_GB=8` (`2.85M` BF16 KV
+  tokens = `10.9×262K`), and in `--mode spark`, 128B warp-coalesced FP8 mHC
+  decode (`up_fp8` and `down_fp8` in `qwen4exp_hc_fp8_mma.cu`,
+  `ATLAS_QWEN4EXP_HC_FP8=1`) and a 3-pass CUDA-graph-capturable Tensor-Core
+  Q2-screened + exact BF16 top-K `lm_head` (`lm_head_q2_exact.cu`,
+  `ATLAS_QWEN4EXP_LMHEAD_Q2_EXACT=1`) that keeps unmodified BF16 `lm_head`
+  weights for both echo/fidelity scoring (`0.96131` overall NLL) and exact
+  decode candidate refinement.
+
+Earlier, in 0.8.0, both `qwen3.8-flash-next` and `qwen3.8-27b` shared the unified engine pin
 `2e74e94e` (tree `1ca717fe`) on `Enntity/atlas` `spark`, based
 on `spark` `4d9cccfbb` (Atlas-Inf `main` `cb4dcf9a7` plus SparkGLM 0.3.7 Phases
 1–4). On top of `spark`, the unified branch carries fused ViT and prefill norm

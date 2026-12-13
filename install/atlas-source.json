@@ -1,10 +1,10 @@
 {
   "schema": "sparkqwen.atlas-engine-source/v3",
-  "note": "Enntity/atlas spark (unified Flash-Next + 27B release on spark 4d9cccfbb / Atlas-Inf main cb4dcf9a7 + SparkGLM 0.3.7 Phases 1-4 + 27B/grammar fixes): zero-parameter and optional-only Qwen3-Coder XML tool grammar, single-GPU queued-first-chunk prefill with decode-share cap, opt-in CUTLASS SM120 native W4A4 dense-FFN prefill, hybrid single-seq exact / wide-batch verify (ATLAS_EXACT_BATCH=0), fast wide-batch DFlash propose (shared padded lm_head twin, skinny cap, retained H2D, compacted-tail stride fix), plus all Flash-Next TP=2 optimizations.",
+  "note": "Enntity/atlas feat/qwen38-flash-next-092 (SparkQwen 0.9.2 Flash-Next TP=2 release on top of feat/qwen4-35b-a3b 5392f5738): segmented gdn_chunk_tc prefill, SP-pipelined mxfp8_fused_epilogue, exact FP32 fast QSA scorer/2-pass radix top-k, exact-direct prefix replay (ATLAS_EXACT_DIRECT=1), fused moe_q38_unpermute_blend, small-M prefill MoE rows routing, native MTP K<=16 adaptive depth (ATLAS_MTP_DEEP_THRESHOLDS) with single-seq TP=2 draft split (ATLAS_QWEN4EXP_MTP_SINGLE_TP=1) and copy drafts, PDL, plus Spark-mode prefill-only FP8 QSA attention shadow (pure BF16 decode KV), MXFP8/FP8 mHC prefill pipeline, 128B warp-coalesced FP8 mHC decode (up_fp8 + down_fp8), and exact Tensor-Core Q2-screened + BF16-refined lm_head (ATLAS_QWEN4EXP_LMHEAD_Q2_EXACT=1, unmodified BF16 echo/Fidelity lm_head).",
   "repository": "https://github.com/Enntity/atlas.git",
-  "branch": "spark",
-  "commit": "2e74e94e66412083405a3c23efed3300168863ff",
-  "tree": "1ca717fe1b6395dce5eb4bc6a8dc839f6e715987",
+  "branch": "feat/qwen38-flash-next-092",
+  "commit": "a4409fd6954efc87ea5661bb2259b75f54ba6bc5",
+  "tree": "26ee99190d7853641195834912a7c113d8b55bd2",
   "kernel_target": "qwen3.8-flash-next",
   "model_type": "qwen4_exp",
   "license": "AGPL-3.0-only"

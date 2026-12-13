@@ -14,9 +14,20 @@ checkpoint representation. Native FP4 experts retain their checkpoint scales.
 The loader rejects incompatible target formats instead of silently converting
 them into an approximate execution path.
 
-Strict uses BF16 attention and output projections in the MTP draft head.
-Spark uses NVFP4 copies of those draft projections, with the corrected
-round-to-nearest-even weight conversion. Target verification is present in both
+Strict uses BF16 attention and output projections in the MTP draft head,
+unmodified BF16 mHC projections with the F32 prefill highway, BF16 QSA prefill
+attention, and direct BF16 `lm_head` GEMV (`ATLAS_QWEN4EXP_HC_FP8=0`,
+`ATLAS_QSA_PREFILL_FP8=0`, `ATLAS_QWEN4EXP_PREFILL_HC_BF16=0`,
+`ATLAS_QWEN4EXP_PREFILL_HC_MX8=0`, `ATLAS_QWEN4EXP_LMHEAD_Q2_EXACT=0`).
+Spark uses NVFP4 copies of the MTP draft projections (with the corrected
+round-to-nearest-even weight conversion), block-32/128 FP8 mHC decode/prefill
+(`ATLAS_QWEN4EXP_HC_FP8=1`, `ATLAS_QWEN4EXP_PREFILL_HC_BF16=1`,
+`ATLAS_QWEN4EXP_PREFILL_HC_MX8=1`), a prefill-only FP8 E4M3 QSA attention
+shadow (`ATLAS_QSA_PREFILL_FP8=1`; decode KV remains 100% BF16), and a 2-bit
+Tensor-Core screen followed by exact BF16 candidate refinement for decode
+`lm_head` (`ATLAS_QWEN4EXP_LMHEAD_Q2_EXACT=1`; echo/prompt-logprob scoring uses
+the unmodified BF16 `lm_head` directly, measuring `0.96131` overall NLL with 0
+non-finite tokens on SparkModelBench v2). Target verification is present in both
 modes. Approximate draft proposals can change acceptance and speed; qualification
 must check the resulting output against a same-image serial control.
 

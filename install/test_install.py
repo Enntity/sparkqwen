@@ -100,7 +100,7 @@ class LaunchContract(unittest.TestCase):
                 self.assertIn('--kv-cache-dtype=bf16', argv)
                 self.assertIn('--enable-prefix-caching', argv)
                 self.assertIn('--speculative', argv)
-                self.assertIn('--num-drafts=7', argv)
+                self.assertIn('--num-drafts=13', argv)
                 self.assertIn('--gpu-memory-utilization=0.88', argv)
                 self.assertIn('--oom-guard-mb=4096', argv)
                 self.assertIn('--max-prefill-tokens=16384', argv)
@@ -133,13 +133,22 @@ class LaunchContract(unittest.TestCase):
                  'ATLAS_QWEN4EXP_W4_ROWS_WIDE', 'ATLAS_QWEN4EXP_GDN_COMMIT_FUSE',
                  'ATLAS_QWEN4EXP_QSA_COMMIT_TABLE', 'ATLAS_MTP_DFLASH_CTX_SCOPED', 'ATLAS_QWEN4EXP_EOS_BAN',
                  'ATLAS_NO_MTP_DCUT', 'ATLAS_RDMA_ONESHOT_SM_STAGE', 'ATLAS_STRICT_SPEC',
-                 'ATLAS_PREFILL_SRPT', 'ATLAS_GLM_PC_EVICT')
-        # Lossy or unproven options stay opt-in; diagnostics never ship in a profile.
-        held_back = ('ATLAS_QWEN4EXP_FP8_GDN', 'ATLAS_QWEN4EXP_PDL', 'ATLAS_PDL', 'ATLAS_MTP_SPEC_THINK',
+                 'ATLAS_PREFILL_SRPT', 'ATLAS_GLM_PC_EVICT',
+                 # 0.9.2: exact GB10 prefill, replay, PDL, and K<=16 MTP levers.
+                 'ATLAS_GDN_CHUNK_TC', 'ATLAS_QSA_SCORE_TC', 'ATLAS_QSA_PREFILL_FAST',
+                 'ATLAS_QWEN4EXP_MXFP8_TILED', 'ATLAS_QWEN4EXP_PDL', 'ATLAS_QWEN4EXP_BF16_M32',
+                 'ATLAS_QWEN4EXP_WIDE_FAST', 'ATLAS_QWEN4EXP_PREFILL_SMALL_MOE_ROWS',
+                 'ATLAS_QWEN4EXP_MTP_SINGLE_TP', 'ATLAS_QWEN_COPY_DRAFTS',
+                 'ATLAS_MARCONI_EXACT', 'ATLAS_EXACT_DIRECT')
+        # Lossy or unproven options stay opt-in; diagnostics and mode-gated precision flags never ship in a profile.
+        held_back = ('ATLAS_QWEN4EXP_FP8_GDN', 'ATLAS_PDL', 'ATLAS_MTP_SPEC_THINK',
+                     'ATLAS_QWEN4EXP_HC_FP8', 'ATLAS_QSA_PREFILL_FP8',
+                     'ATLAS_QWEN4EXP_PREFILL_HC_BF16', 'ATLAS_QWEN4EXP_PREFILL_HC_MX8',
+                     'ATLAS_QWEN4EXP_LMHEAD_Q2_EXACT',
                      'ATLAS_QWEN4EXP_VERIFY_PROF', 'ATLAS_MTP_TIMING', 'ATLAS_DECODE_BATCH_LOG',
                      'ATLAS_QWEN4EXP_PREFILL_MOE_BF16', 'ATLAS_QWEN4EXP_PREFILL_BF16_PROJ',
                      'ATLAS_QWEN4EXP_SNAPSHOT_SLOTS', 'ATLAS_QWEN4EXP_PC_BRANCH', 'ATLAS_QWEN4EXP_DENSE_CKPT',
-                     'ATLAS_GLM_PC_BRANCH', 'ATLAS_QSA_SCORE_TC',
+                     'ATLAS_GLM_PC_BRANCH',
                      'ATLAS_MTP_STEP_TRACE', 'ATLAS_MTP_ACCEPT_DEBUG', 'ATLAS_PREFILL_HOST_TIMING',
                      'ATLAS_GLM_WARM_TRACE', 'ATLAS_QWEN4EXP_MOE_ROUTE_DUMP', 'ATLAS_QWEN4EXP_PREFILL_GDN_DV',
                      # The reference engine has no output heuristics: they stay off.
@@ -151,18 +160,19 @@ class LaunchContract(unittest.TestCase):
             with self.subTest(profile=name):
                 for key in exact:
                     self.assertEqual(env.get(key), '1', key)
-                self.assertEqual(env.get('ATLAS_QWEN4EXP_MTP_DEPTH'), '7')
+                self.assertEqual(env.get('ATLAS_QWEN4EXP_MTP_DEPTH'), '13')
                 self.assertEqual(env.get('ATLAS_MTP_MAX_SEQS'), '8')
                 self.assertEqual(env.get('ATLAS_RDMA_ONESHOT_MAX'), '8388544')
                 self.assertEqual(env.get('ATLAS_RDMA_ONESHOT_STRIPE_MIN'), '16384')
                 self.assertEqual(env.get('ATLAS_RDMA_PAIR_SPIN_US'), '30000')
                 self.assertEqual(env.get('ATLAS_PREFIX_SUBBLOCK'), '0')
-                self.assertEqual(env.get('ATLAS_PLE_CACHE_GB'), '2')
+                self.assertEqual(env.get('ATLAS_PLE_CACHE_GB'), '8')
                 self.assertEqual(env.get('ATLAS_MTP_DEEP_MIN'), '2')
                 self.assertEqual(env.get('ATLAS_MTP_DEEP_WINDOW'), '8')
+                self.assertEqual(env.get('ATLAS_MTP_DEEP_THRESHOLDS'), '0.72,0.58,0.30,0.18')
                 self.assertEqual(env.get('ATLAS_QWEN4EXP_PREFILL_MULTI_MAX_TOKENS'), '16384')
                 self.assertEqual(env.get('ATLAS_QWEN4EXP_SNAPSHOT_AUX_MB'), '1024')
-                self.assertNotIn('ATLAS_QWEN4EXP_MTP_CONFIDENCE', env)
+                self.assertEqual(env.get('ATLAS_QWEN4EXP_MTP_CONFIDENCE'), '0.35')
                 self.assertEqual(env.get('ATLAS_EP_PROTOCOL'), 'v2')
                 # FP4-Local's NVFP4 PLE table is read through a packed copy in
                 # the per-node cache start-node.sh mounts at /atlas-ple.
@@ -533,7 +543,7 @@ class EnginePin(unittest.TestCase):
         self.assertEqual(pin['schema'], 'sparkqwen.atlas-engine-source/v3')
         self.assertEqual(pin['repository'], 'https://github.com/Enntity/atlas.git')
         self.assertEqual((pin['kernel_target'], pin['model_type']), ('qwen3.8-flash-next', 'qwen4_exp'))
-        self.assertEqual(pin['branch'], 'spark')
+        self.assertEqual(pin['branch'], 'feat/qwen38-flash-next-092')
         pending = pin['commit'] == 'PENDING'
         for value in (pin['commit'], pin['tree']):
             # A half-filled pin is a mistake: either the series is cut or it is not.

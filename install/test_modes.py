@@ -19,9 +19,13 @@ class ModeContract(unittest.TestCase):
                     self.assertEqual(env['ATLAS_QWEN4EXP_SERVING_MODE'], mode)
                     self.assertEqual(env['SPARKQWEN_MODE'], mode)
                     self.assertIn('--speculative', args)
-                    self.assertIn('--num-drafts=3' if profile == 'max-16x262k' else '--num-drafts=7', args)
+                    self.assertIn('--num-drafts=3' if profile == 'max-16x262k' else '--num-drafts=13', args)
                     self.assertEqual(env['ATLAS_QWEN4EXP_MTP_BF16_ATTN'], bf16)
                     self.assertEqual(env['ATLAS_QWEN4EXP_DRAFT_HEAD_NVFP4'], '1' if mode == 'spark' else '0')
+                    for flag in ('ATLAS_QWEN4EXP_HC_FP8', 'ATLAS_QSA_PREFILL_FP8',
+                                 'ATLAS_QWEN4EXP_PREFILL_HC_BF16', 'ATLAS_QWEN4EXP_PREFILL_HC_MX8',
+                                 'ATLAS_QWEN4EXP_LMHEAD_Q2_EXACT'):
+                        self.assertEqual(env[flag], '1' if mode == 'spark' else '0', flag)
                     self.assertIn('--enable-prefix-caching', args)
 
     def test_spark_preserves_native_target_and_mtp(self):
@@ -35,10 +39,19 @@ class ModeContract(unittest.TestCase):
                 self.assertEqual(se[flag], '0')
                 self.assertEqual(pe[flag], '0')
             self.assertIn('--speculative', spark)
-            self.assertIn('--num-drafts=3' if profile == 'max-16x262k' else '--num-drafts=7', spark)
+            self.assertIn('--num-drafts=3' if profile == 'max-16x262k' else '--num-drafts=13', spark)
             self.assertEqual(pe['ATLAS_QWEN4EXP_MTP_ABSORB'], '1')
             self.assertEqual(pe['ATLAS_QWEN4EXP_MTP_BF16_ATTN'], '0')
             self.assertEqual(pe['ATLAS_QWEN4EXP_DRAFT_HEAD_NVFP4'], '1')
+            for flag in ('ATLAS_QWEN4EXP_HC_FP8', 'ATLAS_QSA_PREFILL_FP8',
+                         'ATLAS_QWEN4EXP_PREFILL_HC_BF16', 'ATLAS_QWEN4EXP_PREFILL_HC_MX8',
+                         'ATLAS_QWEN4EXP_LMHEAD_Q2_EXACT'):
+                self.assertEqual(se[flag], '0', flag)
+                self.assertEqual(pe[flag], '1', flag)
+                changed = copy.deepcopy(source)
+                changed['environment'][flag] = '1'
+                with self.assertRaises(ValueError):
+                    serve.launch(dict(self.env, SPARKQWEN_MODE='strict'), changed)
             for flag in ('MXFP8_DECODE', 'BF16_GDN', 'PREFILL_W8A8', 'MXFP8_SHARED', 'PREFILL_W4A4', 'PREFILL_MOE'):
                 self.assertEqual(se['ATLAS_QWEN4EXP_' + flag], '1')
                 self.assertEqual(pe['ATLAS_QWEN4EXP_' + flag], '1')
@@ -78,16 +91,16 @@ class ModeContract(unittest.TestCase):
     def test_custom_profile_rejects_invalid_or_duplicate_mtp_arguments(self):
         mutations = [
             ('--kernel-target=qwen3.8-flash-next', ['--kernel-target=glm5']),
-            ('--num-drafts=7', ['--num-drafts=0']),
-            ('--num-drafts=7', []),
-            ('--num-drafts=7', ['--num-drafts=-1']),
-            ('--num-drafts=7', ['--num-drafts=two']),
+            ('--num-drafts=13', ['--num-drafts=0']),
+            ('--num-drafts=13', []),
+            ('--num-drafts=13', ['--num-drafts=-1']),
+            ('--num-drafts=13', ['--num-drafts=two']),
             ('--speculative', ['--speculative', 'false']),
             ('--speculative', ['--speculative', 'true']),
         ]
         for flag in ('--world-size=2', '--tp-size=2', '--ep-size=2',
                      '--kv-cache-dtype=bf16', '--kernel-target=qwen3.8-flash-next',
-                     '--num-drafts=7', '--speculative'):
+                     '--num-drafts=13', '--speculative'):
             mutations.append((None, [flag]))
         mutations.extend([(None, ['--tp-size', '1']),
                           (None, ['--num-drafts=0']),
@@ -104,7 +117,7 @@ class ModeContract(unittest.TestCase):
 
     def test_custom_profile_positive_drafts_and_split_values(self):
         profile = load_profile('8x32k')
-        profile['server_argv'].remove('--num-drafts=7')
+        profile['server_argv'].remove('--num-drafts=13')
         profile['server_argv'].extend(['--num-drafts', '1'])
         for mode in ('strict', 'spark'):
             args, _ = serve.launch(dict(self.env, SPARKQWEN_MODE=mode), profile)
