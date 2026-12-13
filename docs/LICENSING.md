@@ -111,6 +111,10 @@ GPTQ NVFP4 + MXFP8 quantization of [`Qwen/Qwen4-35B-A3B`](https://huggingface.co
 carrying the official FP8 PLE shards from `Qwen/Qwen4-35B-A3B-FP8`),
 official [`Qwen/Qwen4-35B-A3B-FP8`](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8)
 at commit `4d35041fcd01` in Strict mode (`--mode strict`; published directly by
-Alibaba Cloud / Qwen), and the DFlash2 drafter
-[`RadixArk/Qwen4-35B-A3B-Dflash2`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)
-at commit `cb9d9b218715`. All three are published under the Apache License 2.0.
+Alibaba Cloud / Qwen), and selected artifacts from
+[`ALDRISE/Qwen4-35B-A3B-ALDRISE-SM121`](https://huggingface.co/ALDRISE/Qwen4-35B-A3B-ALDRISE-SM121)
+at commit `e4a1629fd7a5` (Copyright 2026 ALDRISE): the `dspark16_v3_q3/`
+DSpark-16 drafter in both modes, plus `q4_qtip_w13_optA_tp1.bin`,
+`q4_qtip_w2_353b_tp1.bin`, and `vocab_q4_32768_hot.bin` in Spark mode only
+(retaining `LICENSE` and `README.md` alongside the downloaded files). All
+artifacts are published under the Apache License 2.0.

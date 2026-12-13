@@ -302,7 +302,7 @@ def launch_single(environ, profile):
 
 
 def launch_qwen4(environ, profile):
-    """Qwen4-35B-A3B on one Spark: one engine process, DFlash2, strict/spark modes."""
+    """Qwen4-35B-A3B on one Spark: one engine process, DSpark-16, strict/spark modes."""
     args = list(profile['server_argv'])
     if _flag_values(args, '--kernel-target') != [QWEN4_MODEL]:
         raise ValueError(f'the qwen4 profile requires --kernel-target={QWEN4_MODEL}')
@@ -317,16 +317,47 @@ def launch_qwen4(environ, profile):
     for flag in ('--attn-proj-dtype', '--lm-head-dtype'):
         if _flag_values(args, flag):
             raise ValueError(f'configure qwen4 precision with SPARKQWEN_MODE, not {flag} in the profile')
-    for key in ('ATLAS_QWEN4EXP_BF16_TO_MXFP8', 'ATLAS_QWEN4EXP_FP8_GDN',
-                'ATLAS_QWEN4EXP_HC_FP8', 'ATLAS_QWEN4EXP_MXFP8_DECODE',
-                'ATLAS_QWEN4EXP_MXFP8_SHARED', 'ATLAS_QWEN4EXP_PREFILL_W8A8'):
+    mode_only_keys = (
+        'ATLAS_QWEN4EXP_BF16_TO_MXFP8',
+        'ATLAS_QWEN4EXP_FP8_GDN',
+        'ATLAS_QWEN4EXP_HC_FP8',
+        'ATLAS_QWEN4EXP_HC_FIN_CL3',
+        'ATLAS_QWEN4EXP_MXFP8_DECODE',
+        'ATLAS_QWEN4EXP_MXFP8_SHARED',
+        'ATLAS_QWEN4EXP_MXFP8_TILED',
+        'ATLAS_QWEN4EXP_PREFILL_W8A8',
+        'ATLAS_QWEN4EXP_DENSE_DECODE_NVFP4',
+        'ATLAS_QWEN4EXP_PREFILL_HC_BF16',
+        'ATLAS_QWEN4EXP_PREFILL_HC_MX8',
+        'ATLAS_QWEN4EXP_PREFILL_HC_CLUSTER',
+        'ATLAS_QWEN4EXP_PREFILL_HC_SLAB',
+        'ATLAS_QWEN4EXP_PREFILL_W4A4_SLOT_FP4',
+        'ATLAS_QWEN4EXP_PREFILL_W4A4_DENSE',
+        'ATLAS_QWEN4EXP_PREFILL_MOE_NODUP',
+        'ATLAS_QSA_PREFILL_FP8',
+        'ATLAS_QSA_FP8_T4',
+        'ATLAS_QSA_FP8_Q6',
+        'ATLAS_QSA_GQA8_Q4',
+        'ATLAS_GDN_CHUNK_TC_FAST',
+        'ATLAS_QWEN4_ROUTER_PREFILL_TC',
+        'ATLAS_QWEN4_LMHEAD_1BIT_REFINE',
+        'ATLAS_QWEN4_LMHEAD_HOT_VOCAB_FILE',
+        'ATLAS_QWEN4_QTIP_MOE_DIR',
+        'ATLAS_QWEN4EXP_LMHEAD_Q2_EXACT',
+        'ATLAS_QWEN4_MOE_W8A8_FUSED_GU',
+        'ATLAS_QWEN4_GDN_H_BF16',
+    )
+    for key in mode_only_keys:
         if key in profile.get('environment', {}):
             raise ValueError(f'configure qwen4 precision with SPARKQWEN_MODE, not {key} in the profile')
     mode = environ.get('SPARKQWEN_MODE', 'spark')
     if mode not in ('strict', 'spark'):
         raise ValueError('SPARKQWEN_MODE must be strict or spark')
     paths = {}
-    for key, default in (('MODEL_PATH', '/models/checkpoint'), ('DRAFT_PATH', None)):
+    required_paths = [('MODEL_PATH', '/models/checkpoint'), ('DRAFT_PATH', None)]
+    if mode == 'spark':
+        required_paths.append(('QTIP_OVERLAY_PATH', None))
+    for key, default in required_paths:
         path = environ.get(key, default) or ''
         if not Path(path).is_absolute() or any(c in path for c in '\r\n\0'):
             raise ValueError(f'{key} must be an absolute path')
@@ -335,24 +366,59 @@ def launch_qwen4(environ, profile):
     env['SPARKQWEN_MODE'] = mode
     env['ATLAS_QWEN4EXP_FP8_GDN'] = '0'
     if mode == 'spark':
-        env['ATLAS_QWEN4EXP_BF16_TO_MXFP8'] = '1'
-        env['ATLAS_QWEN4EXP_HC_FP8'] = '1'
-        env['ATLAS_QWEN4EXP_MXFP8_DECODE'] = '1'
-        env['ATLAS_QWEN4EXP_MXFP8_SHARED'] = '1'
-        env['ATLAS_QWEN4EXP_PREFILL_W8A8'] = '1'
+        overlay = paths['QTIP_OVERLAY_PATH']
+        env.update(
+            ATLAS_QWEN4EXP_BF16_TO_MXFP8='1',
+            ATLAS_QWEN4EXP_HC_FP8='4',
+            ATLAS_QWEN4EXP_HC_FIN_CL3='0',
+            ATLAS_QWEN4EXP_MXFP8_DECODE='1',
+            ATLAS_QWEN4EXP_MXFP8_SHARED='1',
+            ATLAS_QWEN4EXP_MXFP8_TILED='1',
+            ATLAS_QWEN4EXP_PREFILL_W8A8='1',
+            ATLAS_QWEN4EXP_DENSE_DECODE_NVFP4='all',
+            ATLAS_QWEN4EXP_PREFILL_HC_BF16='1',
+            ATLAS_QWEN4EXP_PREFILL_HC_MX8='1',
+            ATLAS_QWEN4EXP_PREFILL_HC_CLUSTER='1',
+            ATLAS_QWEN4EXP_PREFILL_HC_SLAB='2048',
+            ATLAS_QWEN4EXP_PREFILL_W4A4_SLOT_FP4='1',
+            ATLAS_QWEN4EXP_PREFILL_W4A4_DENSE='0',
+            ATLAS_QWEN4EXP_PREFILL_MOE_NODUP='1',
+            ATLAS_QSA_PREFILL_FP8='1',
+            ATLAS_QSA_FP8_T4='1',
+            ATLAS_QSA_FP8_Q6='0',
+            ATLAS_GDN_CHUNK_TC_FAST='1',
+            ATLAS_QWEN4_ROUTER_PREFILL_TC='1',
+            ATLAS_QWEN4_LMHEAD_1BIT_REFINE='1',
+            ATLAS_QWEN4_LMHEAD_HOT_VOCAB_FILE=str(Path(overlay) / 'vocab_q4_32768_hot.bin'),
+            ATLAS_QWEN4_QTIP_MOE_DIR=overlay,
+            ATLAS_QWEN4EXP_LMHEAD_Q2_EXACT='0',
+            ATLAS_PREFILL_YIELD_MS='1400',
+        )
     else:
-        env['ATLAS_QWEN4EXP_BF16_TO_MXFP8'] = '0'
-        env['ATLAS_QWEN4EXP_HC_FP8'] = '0'
-        env['ATLAS_QWEN4EXP_MXFP8_DECODE'] = '0'
-        env['ATLAS_QWEN4EXP_MXFP8_SHARED'] = '0'
-        env['ATLAS_QWEN4EXP_PREFILL_W8A8'] = '0'
+        env.update(
+            ATLAS_QWEN4EXP_BF16_TO_MXFP8='0',
+            ATLAS_QWEN4EXP_HC_FP8='0',
+            ATLAS_QWEN4EXP_HC_FIN_CL3='1',
+            ATLAS_QWEN4EXP_MXFP8_DECODE='0',
+            ATLAS_QWEN4EXP_MXFP8_SHARED='0',
+            ATLAS_QWEN4EXP_PREFILL_W8A8='0',
+            ATLAS_QWEN4EXP_PREFILL_HC_SLAB='512',
+            ATLAS_QSA_PREFILL_FP8='0',
+            ATLAS_QSA_GQA8_Q4='0',
+            ATLAS_GDN_CHUNK_TC_FAST='0',
+            ATLAS_QWEN4_ROUTER_PREFILL_TC='0',
+            ATLAS_QWEN4_LMHEAD_1BIT_REFINE='0',
+            ATLAS_QWEN4_GDN_H_BF16='0',
+            ATLAS_QWEN4_MOE_W8A8_FUSED_GU='1',
+            ATLAS_QWEN4EXP_LMHEAD_Q2_EXACT='1',
+            ATLAS_PREFILL_YIELD_MS='800',
+            ATLAS_DECODE_SHARE_MAX_CHUNK='6144',
+        )
     env.update(disk_prefix_cache(environ.get('SPARKQWEN_PREFIX_CACHE_GB', ''), f'qwen4-{mode}'))
     args = _memory_share(environ, [str(a).replace('${model}', paths['MODEL_PATH'])
                                    .replace('${draft}', paths['DRAFT_PATH']) for a in args], low=4)
     if mode == 'strict':
         args.append('--attn-proj-dtype=bf16')
-    else:
-        args.append('--lm-head-dtype=fp8')
     name = environ.get('SERVED_MODEL_NAME', 'qwen4-35b-a3b-atlas')
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._/-]{0,127}', name):
         raise ValueError('Invalid SERVED_MODEL_NAME')

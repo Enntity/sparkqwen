@@ -6,8 +6,9 @@
 #
 #   up (default)      prepare whatever is missing, then serve and smoke-test
 #   --mode strict|spark  precision/acceleration mode (default spark: Enntity GPTQ NVFP4
-#                        + calibrated native MXFP8 dense + FP8 lm_head; strict: official
-#                        Qwen/Qwen4-35B-A3B-FP8 with zero target requantization and BF16 dense/lm_head)
+#                        + calibrated native MXFP8 dense + ALDRISE QTIP MoE decode &
+#                        hot-vocab BF16 lm_head refine; strict: official Qwen/Qwen4-35B-A3B-FP8
+#                        with zero target requantization, BF16 dense/lm_head, bit-exact Q2 screen)
 #   build | download  run one preparation step
 #   clock-cap         cap the GPU clock on this Spark (sudo; once per Spark)
 #   stop | status | logs
@@ -34,10 +35,22 @@ if [[ ${1:-up} == up || ${1:-up} == serve || ${1:-up} == download || ${1:-up} ==
 fi
 NAME=atlas-sparkqwen-qwen4
 API=http://127.0.0.1:8893
-read -r CHECKPOINT_REPO CHECKPOINT_REVISION SERVED DRAFT_REPO DRAFT_REVISION < <(python3 -c 'import json,sys
+read -r CHECKPOINT_REPO CHECKPOINT_REVISION SERVED DRAFT_REPO DRAFT_REVISION DRAFT_SUBDIR OVERLAY_REPO OVERLAY_REVISION < <(python3 -c 'import json,sys
 m = json.load(open(sys.argv[1]))
 c = m["strict"] if sys.argv[2] == "strict" else m
-print(c["repository"], c["revision"], m["served_model_name"], m["draft"]["repository"], m["draft"]["revision"])' install/checkpoint-qwen4.json "$MODE")
+d = m["draft"]
+o = m["spark_overlay"]
+print(c["repository"], c["revision"], m["served_model_name"],
+      d["repository"], d["revision"], d.get("subdir", ""),
+      o["repository"], o["revision"])' install/checkpoint-qwen4.json "$MODE")
+DRAFT_FILES=()
+while IFS= read -r _f; do [[ -n $_f ]] && DRAFT_FILES+=("$_f"); done < <(python3 -c 'import json,sys
+for f in json.load(open(sys.argv[1]))["draft"].get("files", []):
+    print(f)' install/checkpoint-qwen4.json)
+OVERLAY_FILES=()
+while IFS= read -r _f; do [[ -n $_f ]] && OVERLAY_FILES+=("$_f"); done < <(python3 -c 'import json,sys
+for f in json.load(open(sys.argv[1]))["spark_overlay"].get("files", []):
+    print(f)' install/checkpoint-qwen4.json)
 IMAGE=${IMAGE:-$(install/build.sh --tag)}
 profile_file=$PROFILE; [[ -f $profile_file ]] || profile_file=install/profiles/$PROFILE.json
 [[ -f $profile_file ]] || { echo "PROFILE: no $profile_file" >&2; exit 2; }
@@ -45,7 +58,9 @@ profile_file=$PROFILE; [[ -f $profile_file ]] || profile_file=install/profiles/$
   { echo 'GPU_MEMORY_UTILIZATION must be 0.40 to 0.95' >&2; exit 2; }
 mkdir -p "$MODEL_ROOT"; MODEL_ROOT=$(realpath "$MODEL_ROOT")
 checkpoint=$MODEL_ROOT/${CHECKPOINT_REPO/\//--}
-draft=$MODEL_ROOT/${DRAFT_REPO/\//--}
+draft_root=$MODEL_ROOT/${DRAFT_REPO/\//--}
+draft=${DRAFT_SUBDIR:+$draft_root/$DRAFT_SUBDIR}; draft=${draft:-$draft_root}
+overlay=$MODEL_ROOT/${OVERLAY_REPO/\//--}
 
 build() {
   say "image $IMAGE"
@@ -56,16 +71,20 @@ build() {
   fi
 }
 
-fetch() {  # REPO REVISION DIR [FILE...]
-  [[ $(cat "$3/.sparkqwen-revision" 2>/dev/null) == "$2" ]] && return
+fetch() {  # STAMP REPO REVISION DIR [FILE...]
+  local stamp=$1; shift
+  [[ $(cat "$3/$stamp" 2>/dev/null) == "$2" ]] && return
   say "download $1 @ $2${4:+ (${*:4})}"
   hf_download "$@"
-  echo "$2" > "$3/.sparkqwen-revision"
+  echo "$2" > "$3/$stamp"
 }
 
 download() {
-  fetch "$CHECKPOINT_REPO" "$CHECKPOINT_REVISION" "$checkpoint"
-  fetch "$DRAFT_REPO" "$DRAFT_REVISION" "$draft"
+  fetch .sparkqwen-revision "$CHECKPOINT_REPO" "$CHECKPOINT_REVISION" "$checkpoint"
+  fetch .sparkqwen-revision-draft "$DRAFT_REPO" "$DRAFT_REVISION" "$draft_root" "${DRAFT_FILES[@]}"
+  if [[ $MODE == spark ]]; then
+    fetch .sparkqwen-revision-overlay "$OVERLAY_REPO" "$OVERLAY_REVISION" "$overlay" "${OVERLAY_FILES[@]}"
+  fi
 }
 
 stop() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
@@ -121,12 +140,20 @@ print(",".join(str(x) for x in sorted(p)) if p else "")' 2>/dev/null || true)
   say "serving $CHECKPOINT_REPO on this Spark (profile $PROFILE, mode $MODE)"
   # GB10 memory is shared with the host, and a host that runs out of it hangs
   # instead of killing a process: the container is capped at 114 GiB.
+  local overlay_args=()
+  if [[ $MODE == spark ]]; then
+    if [[ $overlay != "$draft_root" ]]; then
+      overlay_args+=(--mount "type=bind,src=$overlay,dst=$overlay,readonly")
+    fi
+    overlay_args+=(-e QTIP_OVERLAY_PATH="$overlay")
+  fi
   docker run -d --name "$NAME" --restart no --network host --ipc host \
     --shm-size 16g --memory 114g --gpus all ${cpuset_args[@]+"${cpuset_args[@]}"} --security-opt no-new-privileges=true --stop-timeout 60 \
     --volume "$lock_dir:$lock_dir" \
     --mount "type=bind,src=$checkpoint,dst=$checkpoint,readonly" \
-    --mount "type=bind,src=$draft,dst=$draft,readonly" \
+    --mount "type=bind,src=$draft_root,dst=$draft_root,readonly" \
     --mount "type=bind,src=$HOME/.cache/atlas-cuda,dst=/atlas-cuda-cache" ${profile_mount[@]+"${profile_mount[@]}"} \
+    ${overlay_args[@]+"${overlay_args[@]}"} \
     ${pc_args[@]+"${pc_args[@]}"} \
     -e SPARKQWEN_MODE="$MODE" \
     -e MODEL_PATH="$checkpoint" -e DRAFT_PATH="$draft" -e SPARKQWEN_PROFILE="$profile" -e SERVED_MODEL_NAME="$SERVED" \
@@ -170,7 +197,8 @@ case ${1:-up} in
   status)
     echo "image  $IMAGE"
     echo "checkpoint $CHECKPOINT_REPO @ $CHECKPOINT_REVISION as $SERVED (mode $MODE)"
-    echo "draft      $DRAFT_REPO @ $DRAFT_REVISION"
+    echo "draft      $DRAFT_REPO @ $DRAFT_REVISION${DRAFT_SUBDIR:+ ($DRAFT_SUBDIR)}"
+    [[ $MODE == spark ]] && echo "overlay    $OVERLAY_REPO @ $OVERLAY_REVISION (QTIP MoE + 32K hot vocab)"
     echo "server $(docker inspect -f '{{.State.Status}}' "$NAME" 2>/dev/null || echo absent)"
     curl -sf "$API/health" >/dev/null && echo "health ok ($API)" || echo 'health: not serving' ;;
   logs) docker logs -f --tail 100 "$NAME" ;;

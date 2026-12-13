@@ -1,10 +1,10 @@
 {
   "schema": "sparkqwen.atlas-engine-source/v3",
-  "note": "Enntity/atlas feat/qwen4-35b-a3b: unified spark baseline (2e74e94e6) plus Atlas-Inf PR #458/#459 and GB10 roofline kernels: native official block-128 FP8 MoE + SM120 W8A8 prefill, shape-specialized NVFP4 MoE TC3 + W4A4 prefill, transposed GQA=8 QSA prefill + exact FP32 fast QSA scorer/2-pass radix top-k (ATLAS_QSA_PREFILL_FAST=1), host-tracked text-only RoPE (ATLAS_QWEN4EXP_PREFILL_HOST_IDS=1), block-32/128 FP16-MMA FP8 mHC decode/verify collapse (ATLAS_QWEN4EXP_HC_FP8=1), hot-vocab 65536 DFlash2 draft LM head (ATLAS_DFLASH_HOT_VOCAB=65536) + skinny-MMA up to M=64 (ATLAS_DFLASH_SKINNY_MAX_M=64), fused 3-way QKV MXFP8 + deinterleave/pack and batched QSA key staging (qwen4_qkv_qsa_fast), K2 verify penalty opt-out (ATLAS_DFLASH_CONF_NO_K2_PENALTY=1), and Qwen4 XML tool-parser fixes.",
+  "note": "Enntity/atlas feat/qwen4-35b-a3b-093 (SparkQwen 0.9.3 Qwen4-35B-A3B TP=1 release): Wave 5E-1..5E-9 GB10 kernels on top of feat/qwen4-35b-a3b (5392f5738): ALDRISE DSpark-16 (gamma=16, 3-bit Hadamard + Markov head, 32K hot vocab) with batched verify width ladder (2:5,4:3,8:3,16:2,32:1,48:1) and copy drafts, exact-direct prefix replay (ATLAS_EXACT_DIRECT=1), batched row-invariant QSA qk_proj (bf16_gemv_m32_bn8) + 256-slot Split-K decode attention, zero-spill double-buffered skinny_w4a16_fast_t3/w4 (m=17..32) + SM120 MXFP8 for m>32, zero-spill chunked hc_mma_down_{fp4,fp8}_m64 and default-off cl3 in Spark (opt-in cl3=1 in Strict), bit-exact MMA Q2-screened + BF16-refined lm_head (0-ULP vs BF16, Strict), fused W8A8 FP8 MoE gate+up prefill (Strict), plus Spark-mode ALDRISE QTIP 3.25-bpw MoE decode overlay + 1-bit sign-sketch/hot-vocab BF16 lm_head refine, NVFP4 dense decode, FP4 mHC decode (HC_FP8=4), 4-CTA cluster MXFP8 mHC slab-2048 prefill, SMEM-coalesced W4A4 slot-FP4 MoE prefill, prefill-only FP8 T4 QSA attention shadow (pure BF16 decode KV), and fast tensor-core GDN chunk prefill.",
   "repository": "https://github.com/Enntity/atlas.git",
-  "branch": "feat/qwen4-35b-a3b",
-  "commit": "5392f5738112e7e187787ec07b5d44f8ce1dd7d4",
-  "tree": "b56ebd169ab6109a24211d3a72dff4deefac7cd4",
+  "branch": "feat/qwen4-35b-a3b-093",
+  "commit": "6d651cb5a32810c8d00947996a4dc6c7f6d61247",
+  "tree": "da963627d1ac848e8d788da088176773fb95b7bd",
   "kernel_target": "qwen4-35b-a3b",
   "model_type": "qwen4_exp",
   "license": "AGPL-3.0-only"

@@ -58,26 +58,38 @@ acceleration**:
   official [`Qwen/Qwen4-35B-A3B-FP8`](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8)
   checkpoint unchanged (zero target weight requantization). Forces
   `--attn-proj-dtype=bf16`, `ATLAS_QWEN4EXP_BF16_TO_MXFP8=0`,
-  `ATLAS_QWEN4EXP_FP8_GDN=0`, and checkpoint BF16 `lm_head`, keeping all 256
-  routed experts in official block-128 FP8 (persistent FP8 TC3 decode/verify
-  rows + native SM120 W8A8 prefill), resident FP8 PLE, and GDN, QSA
-  full-attention, shared experts (`bf16_gemv_m32`), and `lm_head` in unmodified
-  BF16 alongside pure BF16 KV (~1.39M–1.41M tokens at util 0.85) and
-  exact-verified DFlash2 (`ATLAS_DFLASH_CONF_WIDTH=1`). Use `qwen4`,
-  `qwen4-swarm`, or `qwen4-max` with `--mode strict` (`qwen4-saver`'s 0.65
-  budget is sized for NVFP4).
+  `ATLAS_QWEN4EXP_FP8_GDN=0`, `ATLAS_QWEN4EXP_HC_FP8=0`,
+  `ATLAS_QWEN4EXP_HC_FIN_CL3=1`, `ATLAS_QSA_PREFILL_FP8=0`,
+  `ATLAS_GDN_CHUNK_TC_FAST=0`, `ATLAS_QWEN4_ROUTER_PREFILL_TC=0`, and
+  `ATLAS_QWEN4_LMHEAD_1BIT_REFINE=0`, keeping all 256 routed experts in official
+  block-128 FP8 (persistent FP8 TC3 decode/verify rows + fused SM120 W8A8
+  gate+up prefill `ATLAS_QWEN4_MOE_W8A8_FUSED_GU=1`), resident FP8 PLE, and GDN,
+  QSA full-attention, shared experts (`bf16_gemv_m32`), mHC highway, and
+  `lm_head` (accelerated with bit-exact 0-ULP MMA Q2 screening + exact BF16
+  refinement `ATLAS_QWEN4EXP_LMHEAD_Q2_EXACT=1`) in unmodified BF16 alongside
+  pure BF16 KV and target-verified ALDRISE DSpark-16 (`gamma=16`, copy drafts,
+  batch depth ladder `2:5,4:3,8:3,16:2,32:1,48:1`). Use `qwen4`, `qwen4-swarm`,
+  or `qwen4-max` with `--mode strict` (`qwen4-saver`'s 0.65 budget is sized for
+  NVFP4).
 - **`--mode spark` (default)**: Downloads and serves
   [`Enntity/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/Enntity/Qwen4-35B-A3B-NVFP4)
   (calibrated from official `Qwen/Qwen4-35B-A3B` BF16: per-expert GPTQ NVFP4
   routed experts with per-layer max static `input_scale`s + 250 input-calibrated
   GPTQ MXFP8 GDN, QSA full-attention, and shared-expert projections loaded
   natively without runtime requantization + BF16 MoE routers `gate_nvfp4=None` +
-  official resident FP8 PLE + mHC highway + pure BF16 KV, ~2.12M tokens at util
-  0.85) with SM120 MXFP8 W8A8 prefill, `mxfp8_gemv_tc` decode, and per-row FP8
-  `lm_head` (`--lm-head-dtype=fp8`, `ATLAS_QWEN4EXP_PREFILL_W8A8=1`,
-  `ATLAS_QWEN4EXP_MXFP8_DECODE=1`, `ATLAS_QWEN4EXP_MXFP8_SHARED=1`,
-  `ATLAS_QWEN4EXP_BF16_TO_MXFP8=1` as fallback for BF16-dense NVFP4 checkpoints)
-  so prefill, decode, and 48-way verify run on SM120 FP4/MXFP8 tensor cores.
+  official resident FP8 PLE + BF16 `lm_head` + pure BF16 KV) paired with the
+  Apache-2.0 ALDRISE decode overlay (`q4_qtip_w13_optA_tp1.bin`,
+  `q4_qtip_w2_353b_tp1.bin`, `vocab_q4_32768_hot.bin` from
+  [`ALDRISE/Qwen4-35B-A3B-ALDRISE-SM121`](https://huggingface.co/ALDRISE/Qwen4-35B-A3B-ALDRISE-SM121))
+  and ALDRISE DSpark-16 (`gamma=16`). Enables QTIP 3.25-bpw MoE decode, 1-bit
+  sign-sketch + 32K hot-vocab exact BF16 `lm_head` refine
+  (`ATLAS_QWEN4_LMHEAD_1BIT_REFINE=1`, preserving unmodified BF16 `lm_head` for
+  echo/fidelity), NVFP4 dense decode (`ATLAS_QWEN4EXP_DENSE_DECODE_NVFP4=all`),
+  FP4 mHC decode (`ATLAS_QWEN4EXP_HC_FP8=4`, `ATLAS_QWEN4EXP_HC_FIN_CL3=0`),
+  4-CTA cluster MXFP8 mHC slab-2048 prefill, SMEM-coalesced W4A4 slot-FP4 MoE
+  prefill, prefill-only FP8 T4 QSA attention shadow (`ATLAS_QSA_PREFILL_FP8=1`,
+  `ATLAS_QSA_FP8_T4=1`; decode KV stays 100% BF16), and fast tensor-core GDN
+  chunk prefill (`ATLAS_GDN_CHUNK_TC_FAST=1`).
 
 Both modes isolate their optional on-disk prefix caches under separate
 subdirectories (`qwen4-strict/` and `qwen4-spark/`), reject precision flags

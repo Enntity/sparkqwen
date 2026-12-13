@@ -69,10 +69,16 @@ calibrated ModelOpt GPTQ NVFP4 + MXFP8 quantization of Qwen/Qwen4-35B-A3B by
 the Qwen team, Alibaba Cloud, with official FP8 PLE shards from
 Qwen/Qwen4-35B-A3B-FP8), Qwen/Qwen4-35B-A3B-FP8 at commit
 4d35041fcd017a5608bd83bb65388757919d029c in Strict mode (--mode strict;
-official block-128 FP8 release by the Qwen team, Alibaba Cloud), and
-RadixArk/Qwen4-35B-A3B-Dflash2 at commit
-cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7 (DFlash2 drafter), all distributed
-under the Apache License 2.0.
+official block-128 FP8 release by the Qwen team, Alibaba Cloud), and selected
+artifacts from ALDRISE/Qwen4-35B-A3B-ALDRISE-SM121 at commit
+e4a1629fd7a50695edf74bf4dc8bcd7e9c7a8a06 (Copyright 2026 Aldridge Research in
+Intelligent Systems Engineering (ALDRISE)): the DSpark-16 v3 Q3 drafter
+(dspark16_v3_q3/, used in both modes) and, in Spark mode only, the QTIP
+3.25-bpw MoE decode weights (q4_qtip_w13_optA_tp1.bin, q4_qtip_w2_353b_tp1.bin)
+and 32,768-token hot vocabulary table (vocab_q4_32768_hot.bin), all distributed
+under the Apache License 2.0 (LICENSE and README.md are retained in the
+downloaded directory). Earlier releases (0.9.0–0.9.2) used
+RadixArk/Qwen4-35B-A3B-Dflash2 (Apache-2.0).
 
 The engine's NVFP4-CSF scale decoder and MXFP8 activation quantization follow
 the formats published in vLLM (Apache-2.0), FlashInfer's b12x (Apache-2.0) and

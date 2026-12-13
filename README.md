@@ -105,12 +105,12 @@ names, the served ids without `-atlas`; the shorter `flash-next`, `27b`,
 |---|---|---|---|
 | DGX Sparks | two (TP=2; the second is driven over ssh) | one | one |
 | Start | `./start.sh` (`--model qwen3.8-flash-next`, default) | `./start.sh --model qwen3.8-27b` | `./start.sh --model qwen4-35b-a3b` |
-| Checkpoint | [nvidia/Qwen3.8-Flash-Next-FP4-Local](https://huggingface.co/nvidia/Qwen3.8-Flash-Next-FP4-Local) | [nvidia/Qwen3.8-27B-NVFP4-QAD](https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4-QAD) | [Enntity/Qwen4-35B-A3B-NVFP4](https://huggingface.co/Enntity/Qwen4-35B-A3B-NVFP4) (`spark`) / [Qwen/Qwen4-35B-A3B-FP8](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8) (`strict`) |
-| Speculation | the model's native MTP head (adaptive up to depth 13) | DFlash2 (`27b`) or DFlash2 + DSpine (`27b-max`) | [RadixArk/Qwen4-35B-A3B-Dflash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2) (gamma 8, conf-width) |
-| Context per request | 32K to 262K by profile; 512K and 1M opt-in | 262,144 tokens in every profile | 262,144 (`qwen4`/`qwen4-swarm`/`qwen4-saver`) or 1,048,576 native (`qwen4-max`) |
-| Shared BF16 KV pool | 2,854,048 tokens (`8x262k`, `10.9×262K`) | 544K (`27b`) / 365K (`27b-max`, +2 GiB display carveout) | 2,123,872 tokens (`qwen4`, Spark) / 1,386,816 (`strict`, Official FP8) |
+| Checkpoint | [nvidia/Qwen3.8-Flash-Next-FP4-Local](https://huggingface.co/nvidia/Qwen3.8-Flash-Next-FP4-Local) | [nvidia/Qwen3.8-27B-NVFP4-QAD](https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4-QAD) | [Enntity/Qwen4-35B-A3B-NVFP4](https://huggingface.co/Enntity/Qwen4-35B-A3B-NVFP4) + ALDRISE QTIP MoE decode (`spark`) / [Qwen/Qwen4-35B-A3B-FP8](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8) (`strict`) |
+| Speculation | the model's native MTP head (adaptive up to depth 13) | DFlash2 (`27b`) or DFlash2 + DSpine (`27b-max`) | [ALDRISE/Qwen4-35B-A3B-ALDRISE-SM121](https://huggingface.co/ALDRISE/Qwen4-35B-A3B-ALDRISE-SM121) DSpark-16 (`gamma=16`, copy drafts) |
+| Context per request | 32K to 262K by profile; 512K and 1M opt-in | 262,144 tokens in every profile | 270,336 (`qwen4`/`qwen4-swarm`/`qwen4-saver`) or 1,048,576 native (`qwen4-max`) |
+| Shared BF16 KV pool | 2,854,048 tokens (`8x262k`, `10.9×262K`) | 544K (`27b`) / 365K (`27b-max`, +2 GiB display carveout) | Pure BF16 KV (`qwen4` util 0.85) |
 | Served as | `qwen3.8-flash-next-atlas` | `qwen3.8-27b-atlas` | `qwen4-35b-a3b-atlas` |
-| Engine pin | Enntity/atlas `feat/qwen38-flash-next-092` `a4409fd69` | Enntity/atlas `spark` `2e74e94e6` | Enntity/atlas `feat/qwen4-35b-a3b` `5392f5738` |
+| Engine pin | Enntity/atlas `feat/qwen38-flash-next-092` `a4409fd69` | Enntity/atlas `spark` `2e74e94e6` | Enntity/atlas `feat/qwen4-35b-a3b-093` `6d651cb5a` |
 
 `--model daisyrose-27b` serves RadixArk's DaisyRose-27B, a finetune of
 Qwen3.8-27B, the same way on one Spark, as `daisyrose-27b-atlas`
@@ -577,11 +577,15 @@ checkpoints answered 52 of 52 quality-probe items
 [Enntity/Qwen4-35B-A3B-NVFP4](https://huggingface.co/Enntity/Qwen4-35B-A3B-NVFP4)
 (Enntity's calibrated GPTQ NVFP4 + MXFP8 quantization of
 [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B), Apache-2.0)
+paired with the Apache-2.0 ALDRISE QTIP 3.25-bpw MoE decode overlay + 32K hot
+vocabulary (`q4_qtip_w13_optA_tp1.bin`, `q4_qtip_w2_353b_tp1.bin`,
+`vocab_q4_32768_hot.bin` from
+[ALDRISE/Qwen4-35B-A3B-ALDRISE-SM121](https://huggingface.co/ALDRISE/Qwen4-35B-A3B-ALDRISE-SM121))
 in Spark mode (default), or Alibaba Cloud's official unmodified
 [Qwen/Qwen4-35B-A3B-FP8](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8)
-(Apache-2.0) with `--mode strict`, paired with
-[RadixArk/Qwen4-35B-A3B-Dflash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)
-on one DGX Spark with no worker and no fabric, listening on
+(Apache-2.0, zero target weight requantization) with `--mode strict`, both
+speculating with ALDRISE's `dspark16_v3_q3` DSpark-16 drafter (`gamma=16`,
+Apache-2.0) on one DGX Spark with no worker and no fabric, listening on
 `http://127.0.0.1:8893/v1` as `qwen4-35b-a3b-atlas` with prefix caching and the
 tool-call guard on by default.
 
@@ -654,7 +658,7 @@ tokens in 131.8 s, **391.5 tok/s** aggregate, 0 errors).
 ## The engine
 
 SparkQwen builds from `feat/qwen38-flash-next-092` (Flash-Next), `spark`
-(Qwen3.8-27B), and `feat/qwen4-35b-a3b` (Qwen4-35B-A3B) of
+(Qwen3.8-27B), and `feat/qwen4-35b-a3b-093` (Qwen4-35B-A3B) of
 [`Enntity/atlas`](https://github.com/Enntity/atlas) (based on
 [`Atlas-Inf/atlas`](https://github.com/Atlas-Inf/atlas) `main`), pinned by
 commit and tree in [`install/atlas-source.json`](install/atlas-source.json),

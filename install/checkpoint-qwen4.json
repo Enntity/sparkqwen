@@ -4,7 +4,7 @@
   "revision": "1b897f6298f069b4c738eed6fb00499cdb82ea90",
   "size_gib": 42.4,
   "format": "ModelOpt MIXED_PRECISION calibrated from official Qwen/Qwen4-35B-A3B BF16: per-expert SparkDrama GPTQ NVFP4 W4A4 routed experts across all 40 layers with per-layer max static input_scales (30,720/30,720 present), 250 input-calibrated GPTQ MXFP8 (1x32) GDN, QSA full-attention, and shared-expert projections loaded natively without runtime requantization, official FP8 E4M3 PLE n-gram table (from Qwen/Qwen4-35B-A3B-FP8), and BF16 MoE routers, mHC highway, and lm_head.",
-  "why": "Enntity's calibrated ModelOpt NVFP4 + MXFP8 quantization of Qwen/Qwen4-35B-A3B (35B total, 3B active, 40 layers: 30 GDN + 10 full QSA, 4-stream low-rank mHC rank 256, PLE n-gram at layer 2, 1M native context, Apache-2.0). Calibrated directly from official BF16 weights with per-expert GPTQ NVFP4 and calibrated MXFP8 dense/shared projections; ties Official Qwen FP8 on RigMark Quality (10/12) while running full SM120 W4A4/W8A8 acceleration with RadixArk/Qwen4-35B-A3B-Dflash2.",
+  "why": "Enntity's calibrated ModelOpt NVFP4 + MXFP8 quantization of Qwen/Qwen4-35B-A3B (35B total, 3B active, 40 layers: 30 GDN + 10 full QSA, 4-stream low-rank mHC rank 256, PLE n-gram at layer 2, 1M native context, Apache-2.0). Served in --mode spark with the Apache-2.0 ALDRISE QTIP 3.25-bpw MoE decode overlay + 32K hot-vocab BF16 lm_head refine and ALDRISE DSpark-16 gamma=16 drafter.",
   "served_model_name": "qwen4-35b-a3b-atlas",
   "base_model": "Qwen/Qwen4-35B-A3B",
   "license": "apache-2.0",
@@ -13,16 +13,41 @@
     "revision": "4d35041fcd017a5608bd83bb65388757919d029c",
     "size_gib": 56.1,
     "format": "Official upstream Qwen block-128 FP8 E4M3 routed experts (with FP32 weight_scale_inv) and FP8 PLE n-gram table; 30 Gated DeltaNet layers, 10 full-attention QSA layers, shared experts, mHC highway, and lm_head ship in unmodified BF16.",
-    "why": "Official Qwen/Qwen4-35B-A3B-FP8 checkpoint as shipped by Alibaba Cloud / Qwen (Apache-2.0) — the largest official Qwen4-35B-A3B release that fits natively on one 128 GB DGX Spark (official BF16 is 113.65 GB). Served in --mode strict with zero target weight requantization and pure BF16 KV.",
+    "why": "Official Qwen/Qwen4-35B-A3B-FP8 checkpoint as shipped by Alibaba Cloud / Qwen (Apache-2.0) — the largest official Qwen4-35B-A3B release that fits natively on one 128 GB DGX Spark (official BF16 is 113.65 GB). Served in --mode strict with zero target weight requantization, pure BF16 KV, bit-exact MMA Q2-screened + BF16-refined lm_head, and target-verified ALDRISE DSpark-16 drafting.",
     "license": "apache-2.0"
   },
   "draft": {
-    "repository": "RadixArk/Qwen4-35B-A3B-Dflash2",
-    "revision": "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7",
-    "size_gib": 0.74,
-    "gamma": 8,
+    "repository": "ALDRISE/Qwen4-35B-A3B-ALDRISE-SM121",
+    "revision": "e4a1629fd7a50695edf74bf4dc8bcd7e9c7a8a06",
+    "subdir": "dspark16_v3_q3",
+    "files": [
+      "LICENSE",
+      "README.md",
+      "dspark16_v3_q3/config.json",
+      "dspark16_v3_q3/model.safetensors",
+      "dspark16_v3_q3/q4_dspark16_3bit_had32.bin",
+      "dspark16_v3_q3/q4_dspark16_markov_int8.bin",
+      "dspark16_v3_q3/vocab_q4_dspark_32768.bin"
+    ],
+    "size_gib": 2.93,
+    "gamma": 16,
     "window_size": 2048,
-    "why": "RadixArk's 5-layer causal GQA DFlash2 block drafter trained directly against RadixArk/Qwen4-35B-A3B-NVFP4 (gamma 8, sliding window 2048, target layers [19, 23, 27, 31, 35], bilinear selector rank 256 / top-k 16). Atlas verifies every proposed block against the target model with exact row-invariant verify kernels.",
+    "why": "ALDRISE DSpark-16 v3 Q3 block drafter (gamma 16, sliding window 2048, 3-bit Hadamard-32 draft head + int8 Markov table + 32,768 hot vocabulary, Apache-2.0). Atlas verifies every proposed block against the target model with exact row-invariant verify kernels in both spark and strict modes.",
+    "license": "apache-2.0"
+  },
+  "spark_overlay": {
+    "repository": "ALDRISE/Qwen4-35B-A3B-ALDRISE-SM121",
+    "revision": "e4a1629fd7a50695edf74bf4dc8bcd7e9c7a8a06",
+    "files": [
+      "LICENSE",
+      "README.md",
+      "q4_qtip_w13_optA_tp1.bin",
+      "q4_qtip_w2_353b_tp1.bin",
+      "vocab_q4_32768_hot.bin"
+    ],
+    "hot_vocab_file": "vocab_q4_32768_hot.bin",
+    "size_gib": 12.3,
+    "why": "ALDRISE QTIP 3.25-bpw routed-expert MoE decode weights (w13 + w2) and 32,768-token hot vocabulary table for 1-bit sign-sketch + exact BF16 lm_head refinement (Apache-2.0, Copyright 2026 ALDRISE). Used only in --mode spark alongside Enntity/Qwen4-35B-A3B-NVFP4 (prefill/fidelity use the NVFP4 + MXFP8 + BF16 checkpoint directly); never downloaded or loaded in --mode strict.",
     "license": "apache-2.0"
   }
 }

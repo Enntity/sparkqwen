@@ -7,11 +7,15 @@ the commit pinned in [`install/atlas-source.json`](../install/atlas-source.json)
 for the kernel target `qwen3.8-flash-next` (model type `qwen4_exp`).
 [`install/build.sh`](../install/build.sh) refuses any other tree.
 
-In **0.9.2**, `qwen3.8-flash-next` (TP=2) moves to `Enntity/atlas`
+In **0.9.3**, `qwen4-35b-a3b` (TP=1) moves to `Enntity/atlas`
+`feat/qwen4-35b-a3b-093` commit `6d651cb5` (tree `da963627`), keeping
+`qwen3.8-flash-next` on `feat/qwen38-flash-next-092` `a4409fd6` and
+`qwen3.8-27b` on `spark` `2e74e94e`.
+
+In **0.9.2**, `qwen3.8-flash-next` (TP=2) moved to `Enntity/atlas`
 `feat/qwen38-flash-next-092` commit `a4409fd6` (tree `26ee9919`), built on top
-of the `feat/qwen4-35b-a3b` `5392f573` baseline while keeping `qwen3.8-27b` on
-`spark` `2e74e94e` and `qwen4-35b-a3b` on `feat/qwen4-35b-a3b` `5392f573`. On
-top of `5392f573`, the 0.9.2 Flash-Next engine adds:
+of the `feat/qwen4-35b-a3b` `5392f573` baseline. On top of `5392f573`, the 0.9.2
+Flash-Next engine adds:
 
 - **Prefill throughput (+46–65% vs 0.8.0)**: segmented tensor-core GDN prefill
   (`gdn_chunk_tc.cu`, `ATLAS_GDN_CHUNK_TC=1`) with mid-chunk checkpoint hooks,
@@ -109,16 +113,44 @@ shared-scan decode attention #20/#21, mixed-forward DFlash fix #22,
 `qwen4_exp`, 40 layers = 30 Gated DeltaNet + 10 QSA full-attention, 4-stream
 low-rank mHC rank 256, PLE n-gram at layer 2, 256 routed experts top-8,
 `H=2048`, `I=512`, 1M native context) from `Enntity/atlas` branch
-`feat/qwen4-35b-a3b` pinned in
+`feat/qwen4-35b-a3b-093` pinned in
 [`install/atlas-source-qwen4.json`](../install/atlas-source-qwen4.json):
-`5392f573` (tree `b56ebd16`).
+`6d651cb5` (tree `da963627`).
 
-The branch sits on top of the unified `spark` baseline (`2e74e94e`) and
-integrates upstream Atlas-Inf PR #458 (`Qwen4-35B-A3B` config, tokenizer
-compatibility, `reasoning_effort=off`, mHC DFlash2 prefill and decode capture,
-F32 PLE tensor scale, and `K=8` verify ceiling) and PR #459 (the `qwen4-35b-a3b`
-kernel target). On top of those PRs, it adds GB10 (`sm_121`) kernels, DFlash2
-taps, and tool-parser fixes for the `H=2048`/`I=512` shape:
+On top of `5392f573` (`0.9.1`), **0.9.3 (`6d651cb5`, Waves 5E-1 through 5E-9)** adds:
+
+- **ALDRISE DSpark-16 (`gamma=16`) + copy drafts + batch depth ladder**:
+  switches Qwen4-35B-A3B speculation to ALDRISE's 3-bit Hadamard + int8 Markov
+  DSpark-16 v3 Q3 drafter (`--dflash-gamma=16`, `--max-prefill-tokens=32768`,
+  `ATLAS_DSPARK16_CONF_M=1`, `ATLAS_DFLASH_COPY_DRAFTS=1`,
+  `ATLAS_DFLASH_COPY_SKIP_PROPOSE=1`, `ATLAS_DFLASH_BATCH_DEPTH=2:5,4:3,8:3,16:2,32:1,48:1`),
+  keeping exact row-invariant target verification in both `spark` and `strict`
+  modes.
+- **Exact shared GB10 decode/verify/replay kernels (both `spark` and `strict`)**:
+  exact-direct prefix replay (`ATLAS_EXACT_DIRECT=1`, `ATLAS_MARCONI_EXACT=1`),
+  batched row-invariant QSA `qk_proj` (`bf16_gemv_m32_bn8` replacing per-row
+  `M=1` cuBLAS GEMV loops) + 256-slot Split-K QSA decode attention
+  (`qsa_decode_rows.rs`, `qsa.rs`), zero-spill double-buffered
+  `skinny_w4a16_fast_t3`/`w4` (`m = 17..=32`, 148–172 regs, 0 spills, 2–3
+  CTAs/SM) with SM120 CUTLASS MXFP8 retained for `m > 32`, zero-spill chunked
+  `hc_mma_down_{fp4,fp8}_m64` (208–212 regs, 0 spills vs 596B/1724B spills),
+  bit-exact 0-ULP MMA Q2-screened + BF16-refined `lm_head`
+  (`ATLAS_QWEN4EXP_LMHEAD_Q2_EXACT=1` in `strict`), and fused W8A8 FP8 MoE
+  gate+up prefill (`ATLAS_QWEN4_MOE_W8A8_FUSED_GU=1` in `strict`).
+- **Spark-mode decode & prefill accelerators (`--mode spark` only)**: ALDRISE
+  QTIP 3.25-bpw MoE decode overlay + 1-bit sign-sketch/32K hot-vocab exact BF16
+  `lm_head` refinement (`ATLAS_QWEN4_LMHEAD_1BIT_REFINE=1`, preserving
+  unmodified BF16 `lm_head` for echo/fidelity scoring), NVFP4 dense decode
+  (`ATLAS_QWEN4EXP_DENSE_DECODE_NVFP4=all`), FP4 mHC decode (`HC_FP8=4`,
+  default-off `HC_FIN_CL3=0` eliminating the 47.7 us cluster-3 launch stall),
+  4-CTA cluster MXFP8 mHC slab-2048 prefill (`ATLAS_QWEN4EXP_PREFILL_HC_CLUSTER=1`),
+  SMEM-coalesced W4A4 slot-FP4 MoE prefill (`ATLAS_QWEN4EXP_PREFILL_W4A4_SLOT_FP4=1`),
+  prefill-only FP8 T4 QSA attention shadow (`ATLAS_QSA_PREFILL_FP8=1`,
+  `ATLAS_QSA_FP8_T4=1`; decode KV stays 100% BF16), and fast tensor-core GDN
+  chunk prefill (`ATLAS_GDN_CHUNK_TC_FAST=1`).
+
+Earlier, the `feat/qwen4-35b-a3b` baseline (`5392f573`, tree `b56ebd16`) sat on
+top of `spark` (`2e74e94e`) and integrated upstream Atlas-Inf PR #458 and PR #459:
 
 - Target-local `kernels/gb10/qwen4-35b-a3b/nvfp4/KERNEL.toml` compiling 251
   kernels with `-DC8_H=2048u -DC8_I=512u -DQU_INTER=512u -DQDF_REPEAT=2
