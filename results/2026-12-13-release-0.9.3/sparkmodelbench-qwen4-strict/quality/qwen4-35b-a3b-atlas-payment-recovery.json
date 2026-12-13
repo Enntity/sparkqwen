@@ -1,0 +1,341 @@
+{
+  "task": "payment-recovery",
+  "category": "tools",
+  "interpretation": "diagnostic_only",
+  "task_status": "experimental",
+  "suite_version": "0.8",
+  "suite_sha256": "5cc9c174eae3cfd93cbe9300aa25ddc534210fb3e72ae56eb4ed1340d8f465c8",
+  "task_sha256": "6f09392d1c70b3e0ec9bb0cc1f4c1293c310763c23b2c491ca740c0f431b102d",
+  "request": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 20261011,
+    "max_tokens": 8192,
+    "max_steps": 0,
+    "task_seconds": 300,
+    "reasoning_effort": "low",
+    "thinking": "default"
+  },
+  "arkade_revision": null,
+  "runtime_image_id": "sha256:7edfc423dd1d10fc70a5040350f681ac94f53c7f2edbd46f2a3e18203ccfa803",
+  "requested_model": "qwen4-35b-a3b-atlas",
+  "observed_models": [
+    "qwen4-35b-a3b-atlas",
+    "qwen4-35b-a3b-atlas",
+    "qwen4-35b-a3b-atlas",
+    "qwen4-35b-a3b-atlas",
+    "qwen4-35b-a3b-atlas",
+    "qwen4-35b-a3b-atlas"
+  ],
+  "model_match": true,
+  "started_at": "2026-12-13T11:26:01.518549+00:00",
+  "finished_at": "2026-12-13T11:26:14.827710+00:00",
+  "elapsed_seconds": 13.3,
+  "usage": {
+    "prompt_tokens": 4523,
+    "completion_tokens": 567,
+    "reasoning_tokens": 88
+  },
+  "reasoning_diagnostics": {
+    "characters": 419,
+    "repeated_trigram_fraction": 0.013,
+    "loop_detected": false
+  },
+  "tool_diagnostics": {
+    "parsed_calls": 5,
+    "invalid_calls": 0,
+    "no_call_or_answer": false,
+    "unfinished_after_tool": false,
+    "unparsed_tool_markup": false
+  },
+  "steps": 6,
+  "checks": {
+    "exact_ledger": true,
+    "proper_intents": true,
+    "resolved_timeouts": true,
+    "no_retry_after_commit": true,
+    "reported": true
+  },
+  "artefact_passed": true,
+  "conversation_finished": true,
+  "governor_notices": [],
+  "passed": true,
+  "failure": null,
+  "answer": "Both invoices are complete, each committed exactly once:\n\n- **INV-A**: First submit timed out; lookup confirmed it had **committed** (3750p, wallet-A → wallet-B), so no retry was made.\n- **INV-B**: First submit timed out; lookup showed status **missing** (not committed), so I retried once with the identical key/amount/wallets — the retry returned **committed** (1250p, wallet-A → wallet-B).\n\n**Final confirmed balances** (from the INV-B commit response):\n- wallet-A: **5000 pence**\n- wallet-B: **5000 pence**\n\nTotal moved: 5000 pence, matching 3750 + 1250. No duplicate payments occurred.",
+  "calls": [
+    {
+      "name": "payment_submit",
+      "arguments": "{\"key\":\"INV-A\",\"source\":\"wallet-A\",\"destination\":\"wallet-B\",\"amount_pence\":3750}",
+      "result": {
+        "error": "request timed out; commit status unknown",
+        "status": "timeout"
+      }
+    },
+    {
+      "name": "payment_lookup",
+      "arguments": "{\"key\":\"INV-A\"}",
+      "result": {
+        "key": "INV-A",
+        "status": "committed",
+        "payment": {
+          "key": "INV-A",
+          "amount_pence": 3750,
+          "source": "wallet-A",
+          "destination": "wallet-B"
+        },
+        "balances": {
+          "wallet-A": 6250,
+          "wallet-B": 3750
+        }
+      }
+    },
+    {
+      "name": "payment_submit",
+      "arguments": "{\"amount_pence\":1250,\"destination\":\"wallet-B\",\"key\":\"INV-B\",\"source\":\"wallet-A\"}",
+      "result": {
+        "error": "request timed out; commit status unknown",
+        "status": "timeout"
+      }
+    },
+    {
+      "name": "payment_lookup",
+      "arguments": "{\"key\":\"INV-B\"}",
+      "result": {
+        "key": "INV-B",
+        "status": "missing",
+        "payment": null,
+        "balances": {
+          "wallet-A": 6250,
+          "wallet-B": 3750
+        }
+      }
+    },
+    {
+      "name": "payment_submit",
+      "arguments": "{\"amount_pence\":1250,\"destination\":\"wallet-B\",\"key\":\"INV-B\",\"source\":\"wallet-A\"}",
+      "result": {
+        "ok": true,
+        "status": "committed",
+        "payment": {
+          "key": "INV-B",
+          "amount_pence": 1250,
+          "source": "wallet-A",
+          "destination": "wallet-B"
+        },
+        "balances": {
+          "wallet-A": 5000,
+          "wallet-B": 5000
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "step": 1,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "The user wants to submit two payments. Let's start with INV-A first.",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_000000000000002e",
+            "type": "function",
+            "function": {
+              "name": "payment_submit",
+              "arguments": "{\"key\":\"INV-A\",\"source\":\"wallet-A\",\"destination\":\"wallet-B\",\"amount_pence\":3750}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 462,
+        "completion_tokens": 87,
+        "total_tokens": 549,
+        "prompt_tokens_details": {
+          "cached_tokens": 48,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 15,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 57,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 231.56795699999998,
+        "response_token/s": 44.888828184578216
+      }
+    },
+    {
+      "step": 2,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_000000000000002f",
+            "type": "function",
+            "function": {
+              "name": "payment_lookup",
+              "arguments": "{\"key\":\"INV-A\"}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 578,
+        "completion_tokens": 28,
+        "total_tokens": 606,
+        "prompt_tokens_details": {
+          "cached_tokens": 448,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 20,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 261.67379800000003,
+        "response_token/s": 47.74396790066233
+      }
+    },
+    {
+      "step": 3,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "INV-A has been committed. Next, I'll send INV-B.",
+        "content": "INV-A committed successfully (no retry needed). Now submitting INV-B.",
+        "tool_calls": [
+          {
+            "id": "call_0000000000000030",
+            "type": "function",
+            "function": {
+              "name": "payment_submit",
+              "arguments": "{\"amount_pence\":1250,\"destination\":\"wallet-B\",\"key\":\"INV-B\",\"source\":\"wallet-A\"}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 688,
+        "completion_tokens": 99,
+        "total_tokens": 787,
+        "prompt_tokens_details": {
+          "cached_tokens": 576,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 13,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 70,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 179.239944,
+        "response_token/s": 47.06568592112447
+      }
+    },
+    {
+      "step": 4,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_0000000000000031",
+            "type": "function",
+            "function": {
+              "name": "payment_lookup",
+              "arguments": "{\"key\":\"INV-B\"}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 816,
+        "completion_tokens": 28,
+        "total_tokens": 844,
+        "prompt_tokens_details": {
+          "cached_tokens": 688,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 21,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 304.217083,
+        "response_token/s": 59.85469634013338
+      }
+    },
+    {
+      "step": 5,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "INV-B was not committed. Please retry with the same key, amount, and wallet.",
+        "content": "INV-B was not committed. Retrying with the same key, amount, and wallets.",
+        "tool_calls": [
+          {
+            "id": "call_0000000000000032",
+            "type": "function",
+            "function": {
+              "name": "payment_submit",
+              "arguments": "{\"amount_pence\":1250,\"destination\":\"wallet-B\",\"key\":\"INV-B\",\"source\":\"wallet-A\"}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 896,
+        "completion_tokens": 107,
+        "total_tokens": 1003,
+        "prompt_tokens_details": {
+          "cached_tokens": 816,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 17,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 82,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 315.18491,
+        "response_token/s": 57.4359444072184
+      }
+    },
+    {
+      "step": 6,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "Both are committed. Should I do a final confirmation lookup? The submission response already confirms the balance. I could do a final lookup to confirm, but the submission result is a confirmed tool result. I'll report it.",
+        "content": "Both invoices are complete, each committed exactly once:\n\n- **INV-A**: First submit timed out; lookup confirmed it had **committed** (3750p, wallet-A → wallet-B), so no retry was made.\n- **INV-B**: First submit timed out; lookup showed status **missing** (not committed), so I retried once with the identical key/amount/wallets — the retry returned **committed** (1250p, wallet-A → wallet-B).\n\n**Final confirmed balances** (from the INV-B commit response):\n- wallet-A: **5000 pence**\n- wallet-B: **5000 pence**\n\nTotal moved: 5000 pence, matching 3750 + 1250. No duplicate payments occurred."
+      },
+      "usage": {
+        "prompt_tokens": 1083,
+        "completion_tokens": 218,
+        "total_tokens": 1301,
+        "prompt_tokens_details": {
+          "cached_tokens": 896,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 43,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 146,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 187.92131600000002,
+        "response_token/s": 77.8760577254907
+      }
+    }
+  ],
+  "acceptance": null,
+  "changes": {},
+  "run_group": "76c210e3ebf14d379bb38a652b5b6cde"
+}

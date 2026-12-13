@@ -1,0 +1,64 @@
+{
+ "_license": "SPDX-License-Identifier: AGPL-3.0-only",
+ "date": "2026-12-13",
+ "product": "SparkQwen",
+ "version": "0.9.3",
+ "install_tree": "5082245d292ce7a85a29caae14a2c33958e32d1d",
+ "image_source_commit": "429680edb2528d310765b9d7e92a18d50d94975c",
+ "qwen4_35b_a3b": {
+  "kernel_target": "qwen4-35b-a3b",
+  "engine_repository": "https://github.com/Enntity/atlas.git",
+  "engine_branch": "feat/qwen4-35b-a3b-093",
+  "engine_commit": "6d651cb5a32810c8d00947996a4dc6c7f6d61247",
+  "engine_tree": "da963627d1ac848e8d788da088176773fb95b7bd",
+  "registry_tags": [
+   "5082245d292c-qwen4",
+   "0.9.3-qwen4"
+  ],
+  "local_image_id": "sha256:604b64f61fa77220cbc6ab85db63b06bf342b08342e77ae090c718b574abeae1",
+  "registry_digest": "sha256:2a3c204755f67181b1a5b988ce6718de0500a8b52915e3fa3b682c554f5aaaa1",
+  "engine_binary_sha256": "128cb4397c391f26eadaab74763cd0fc62fce523eac337e379dd420762da26b2",
+  "qualified_binary_sha256": "3e4b11757805892fd9149b9a9cf4297a3e8c679fc957c3cccd659a1448bd2551",
+  "cpu_tests": {
+   "suites": 92,
+   "passed": 8941,
+   "failed": 0,
+   "ignored": 313,
+   "clippy_clean": true
+  },
+  "sparkmodelbench_v2_lanes": 7,
+  "spark_mode_sparkindex": 90.6,
+  "strict_mode_sparkindex": 70.6
+ },
+ "flash_next": {
+  "kernel_target": "qwen3.8-flash-next",
+  "engine_repository": "https://github.com/Enntity/atlas.git",
+  "engine_branch": "feat/qwen38-flash-next-092",
+  "engine_commit": "a4409fd6954efc87ea5661bb2259b75f54ba6bc5",
+  "engine_tree": "26ee99190d7853641195834912a7c113d8b55bd2",
+  "registry_tags": [
+   "5082245d292c",
+   "0.9.3"
+  ],
+  "local_image_id": "sha256:7467f50e7f4196c00c592e93cbd3de171ba8f5a4dbb10e00448b918e281af109",
+  "registry_digest": "sha256:0a30589a8423c500f5f71a1bb3498859f21b8d738ea8f095af567f83054748de",
+  "engine_binary_sha256": "a1041cba412eabdbd1bf347c74da41cb44d289e1dfc59e951ab0057600ba573a",
+  "note": "Rebuilt for 0.9.3 install tree; engine binary is byte-identical to 0.9.2 (a1041cba...0ba573a)."
+ },
+ "qwen38_27b": {
+  "kernel_target": "qwen3.8-27b",
+  "engine_repository": "https://github.com/Enntity/atlas.git",
+  "engine_branch": "spark",
+  "engine_commit": "2e74e94e66412083405a3c23efed3300168863ff",
+  "engine_tree": "1ca717fe1b6395dce5eb4bc6a8dc839f6e715987",
+  "registry_tags": [
+   "5082245d292c-27b",
+   "0.9.3-27b"
+  ],
+  "local_image_id": "sha256:f06f6cb5d328fb5f27914b147058585a86d67bdbc6639b888955468fc62c036f",
+  "registry_digest": "sha256:9a11460a766c3a897738fe8d51da641f8a93eda3c625eb5abdced535fefb9b81",
+  "engine_binary_sha256": "c0e137c9d3349ecd78937b016117a4e4ce22b2e35267a9f2c978bf55502395e3",
+  "note": "Rebuilt for 0.9.3 install tree; engine binary is byte-identical to 0.8.0 and 0.9.2 (c0e137c9...502395e3)."
+ },
+ "anonymous_registry_verified": true
+}

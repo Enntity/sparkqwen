@@ -1,0 +1,134 @@
+{
+  "task": "long-context-retrieval",
+  "category": "evidence",
+  "interpretation": "diagnostic_only",
+  "task_status": "experimental",
+  "suite_version": "0.8",
+  "suite_sha256": "5cc9c174eae3cfd93cbe9300aa25ddc534210fb3e72ae56eb4ed1340d8f465c8",
+  "task_sha256": "5ee1597945db40d22194250261c90029679a9bef31aed4f38329c7c8c49f1607",
+  "request": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 20261011,
+    "max_tokens": 8192,
+    "max_steps": 0,
+    "task_seconds": 300,
+    "reasoning_effort": "low",
+    "thinking": "default"
+  },
+  "arkade_revision": null,
+  "runtime_image_id": "sha256:7edfc423dd1d10fc70a5040350f681ac94f53c7f2edbd46f2a3e18203ccfa803",
+  "requested_model": "qwen4-35b-a3b-atlas",
+  "observed_models": [
+    "qwen4-35b-a3b-atlas",
+    "qwen4-35b-a3b-atlas"
+  ],
+  "model_match": true,
+  "started_at": "2026-12-13T11:26:34.629037+00:00",
+  "finished_at": "2026-12-13T11:26:44.307240+00:00",
+  "elapsed_seconds": 9.7,
+  "usage": {
+    "prompt_tokens": 38873,
+    "completion_tokens": 135,
+    "reasoning_tokens": 57
+  },
+  "reasoning_diagnostics": {
+    "characters": 176,
+    "repeated_trigram_fraction": 0.0,
+    "loop_detected": false
+  },
+  "tool_diagnostics": {
+    "parsed_calls": 1,
+    "invalid_calls": 0,
+    "no_call_or_answer": false,
+    "unfinished_after_tool": false,
+    "unparsed_tool_markup": false
+  },
+  "steps": 2,
+  "checks": {
+    "json_only": true,
+    "exact_evidence": true
+  },
+  "artefact_passed": true,
+  "conversation_finished": true,
+  "governor_notices": [],
+  "passed": true,
+  "failure": null,
+  "answer": "{\"service\":\"aurora-ledger\",\"port\":7443,\"owner\":\"North Ops\",\"retention_days\":17,\"source_record\":187}",
+  "calls": [
+    {
+      "name": "search_files",
+      "arguments": "{\"path\":\".\",\"text\":\"aurora-ledger\"}",
+      "result": {
+        "matches": []
+      }
+    }
+  ],
+  "events": [
+    {
+      "step": 1,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "Search for aurora-ledger records: 041 APPROVED v1, 187 APPROVED v2, 319 DRAFT v3 not approved. Latest approved = 187.",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_000000000000003d",
+            "type": "function",
+            "function": {
+              "name": "search_files",
+              "arguments": "{\"path\":\".\",\"text\":\"aurora-ledger\"}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 19386,
+        "completion_tokens": 85,
+        "total_tokens": 19471,
+        "prompt_tokens_details": {
+          "cached_tokens": 416,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 44,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 60,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 3720.5448690000003,
+        "response_token/s": 55.20882608990666
+      }
+    },
+    {
+      "step": 2,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "No files; the ledger is in the prompt. Answer from prompt.",
+        "content": "{\"service\":\"aurora-ledger\",\"port\":7443,\"owner\":\"North Ops\",\"retention_days\":17,\"source_record\":187}"
+      },
+      "usage": {
+        "prompt_tokens": 19487,
+        "completion_tokens": 50,
+        "total_tokens": 19537,
+        "prompt_tokens_details": {
+          "cached_tokens": 19376,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 13,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 35,
+          "rejected_prediction_tokens": 0
+        },
+        "time_to_first_token_ms": 3737.132599,
+        "response_token/s": 75.52964403731171
+      }
+    }
+  ],
+  "acceptance": null,
+  "changes": {},
+  "run_group": "76c210e3ebf14d379bb38a652b5b6cde"
+}
