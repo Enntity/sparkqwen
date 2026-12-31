@@ -27,6 +27,13 @@ prefill. `--mode strict` keeps unmodified official `Qwen/Qwen4-35B-A3B-FP8`
 with zero target weight requantization and adds fused W8A8 FP8 MoE gate+up
 prefill plus bit-exact 0-ULP MMA Q2-screened BF16 `lm_head`.
 
+Qwen4 Strict processes each prompt independently, including cache hits. It
+uses DSpark for a single active sequence and ordinary batched target decode
+when multiple sequences are active. This keeps the configured concurrency
+and context limits. Throughput under load can decrease. The change addresses
+concurrent requests that exhausted their output budgets before answering.
+The 0.9.3 measurements below used the earlier scheduling policy.
+
 On the live 131-run [SparkModelBench v2](https://enntity.github.io/sparkmodelbench/)
 leaderboard (`64` Qwen4-35B-A3B runs, 7 lanes, `0` errors):
 - **SparkQwen 0.9.3 (`spark`)** reaches **90.6 SparkIndex (#2 overall, +13.5 vs

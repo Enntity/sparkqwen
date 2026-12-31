@@ -121,6 +121,26 @@ class SingleSparkQwen4(unittest.TestCase):
             with self.subTest(mode=bad), self.assertRaises(ValueError):
                 self.launch(SPARKQWEN_MODE=bad)
 
+    def test_strict_keeps_decode_batched_without_multi_sequence_speculation(self):
+        settings = {
+            'ATLAS_PREFILL_CODISPATCH': '0',
+            'ATLAS_QWEN4EXP_PREFILL_MULTI': '0',
+            'ATLAS_QWEN4EXP_PREFILL_MULTI_CACHED': '0',
+            'ATLAS_DFLASH_BATCH_DEPTH': '2:0',
+        }
+        for name in ('qwen4', 'qwen4-max', 'qwen4-saver', 'qwen4-swarm'):
+            with self.subTest(profile=name):
+                defaults = profile(name)['environment']
+                argv, strict = self.launch(name, SPARKQWEN_MODE='strict',
+                                           ATLAS_DFLASH_BATCH_DEPTH='4:7')
+                spark_argv, spark = self.launch(name, SPARKQWEN_MODE='spark')
+                for key, value in settings.items():
+                    self.assertEqual(strict[key], value, key)
+                    self.assertEqual(spark.get(key), defaults.get(key), key)
+                self.assertIn('--dflash', argv)
+                for key in ('--max-num-seqs', '--max-batch-size', '--dflash-gamma'):
+                    self.assertEqual(flag(argv, key), flag(spark_argv, key), key)
+
     def test_swarm_max_and_saver_profiles(self):
         # qwen4-swarm: 48 live slots x 270K, util 0.90, 96 SSM cache slots, wide spec up to 48.
         argv, env = self.launch('qwen4-swarm')
