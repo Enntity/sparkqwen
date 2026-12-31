@@ -395,7 +395,14 @@ def launch_qwen4(environ, profile):
             ATLAS_PREFILL_YIELD_MS='1400',
         )
     else:
+        # Keep a request's prefill independent of its neighbours. The pinned
+        # Atlas depth table uses its last entry for all larger batches and
+        # bypasses the table for a single active sequence (DSpark stays on).
         env.update(
+            ATLAS_PREFILL_CODISPATCH='0',
+            ATLAS_QWEN4EXP_PREFILL_MULTI='0',
+            ATLAS_QWEN4EXP_PREFILL_MULTI_CACHED='0',
+            ATLAS_DFLASH_BATCH_DEPTH='2:0',
             ATLAS_QWEN4EXP_BF16_TO_MXFP8='0',
             ATLAS_QWEN4EXP_HC_FP8='0',
             ATLAS_QWEN4EXP_HC_FIN_CL3='1',
